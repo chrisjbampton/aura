@@ -1,0 +1,95 @@
+import axios from 'axios'
+import { apiClient } from './client'
+import type {
+  Counts, ListParams, NodeDetail, NodeList, UpdateBody, Vocab, WriteResult,
+} from '../types/nodes'
+
+const AUTHOR = 'chris'
+
+/** Turns an API error body ({error}) into a thrown Error so react-query surfaces it. */
+function fail(e: unknown): never {
+  if (axios.isAxiosError(e)) {
+    const body = e.response?.data as WriteResult | undefined
+    const err = new Error(body?.error ?? e.message) as Error & { conflict?: boolean }
+    err.conflict = e.response?.status === 409
+    throw err
+  }
+  throw e
+}
+
+const enc = encodeURIComponent
+
+export async function listNodes(params: ListParams = {}): Promise<NodeList> {
+  const { data } = await apiClient.get<NodeList>('/api/nodes', { params }).catch(fail)
+  return data
+}
+
+export async function getNode(key: string): Promise<NodeDetail> {
+  const { data } = await apiClient.get<NodeDetail>(`/api/nodes/${enc(key)}`, { params: { eventLimit: 100 } }).catch(fail)
+  return data
+}
+
+export async function updateNode(key: string, body: UpdateBody): Promise<WriteResult> {
+  const { data } = await apiClient.put<WriteResult>(`/api/nodes/${enc(key)}`, { author: AUTHOR, silent: true, ...body }).catch(fail)
+  return data
+}
+
+export async function createNode(body: {
+  type: string; title: string; key?: string; status?: string; priority?: number; parentKey?: string
+}): Promise<{ key: string; warnings?: string[]; existing?: boolean }> {
+  const { data } = await apiClient.post('/api/nodes', { author: AUTHOR, silent: true, ...body }).catch(fail)
+  return data
+}
+
+export async function deleteNode(key: string): Promise<void> {
+  await apiClient.delete(`/api/nodes/${enc(key)}`).catch(fail)
+}
+
+export async function addEvent(key: string, text: string): Promise<void> {
+  await apiClient.post(`/api/nodes/${enc(key)}/events`, { text, author: AUTHOR, silent: true }).catch(fail)
+}
+
+export async function addLink(key: string, body: { type: string; title: string; url?: string }): Promise<void> {
+  await apiClient.post(`/api/nodes/${enc(key)}/links`, { author: AUTHOR, ...body }).catch(fail)
+}
+
+export async function addEdge(key: string, type: string, target: string): Promise<WriteResult> {
+  const { data } = await apiClient.post<WriteResult>(`/api/nodes/${enc(key)}/edges`, { type, target, createdBy: AUTHOR }).catch(fail)
+  return data
+}
+
+export async function removeEdge(key: string, type: string, target: string): Promise<void> {
+  await apiClient.delete(`/api/nodes/${enc(key)}/edges`, { params: { type, target } }).catch(fail)
+}
+
+export async function moveNode(key: string, parentKey: string | null, beforeKey: string | null): Promise<void> {
+  await apiClient.post(`/api/nodes/${enc(key)}/move`, { parentKey, beforeKey, by: 'ui' }).catch(fail)
+}
+
+export async function getCounts(): Promise<Counts> {
+  const { data } = await apiClient.get<Counts>('/api/nodes/counts').catch(fail)
+  return data
+}
+
+export async function listVocab(): Promise<Vocab> {
+  const { data } = await apiClient.get<Vocab>('/api/vocab').catch(fail)
+  return data
+}
+
+export async function defineValue(body: {
+  kind: string; value: string; appliesTo?: string; description?: string; closed?: boolean
+}): Promise<void> {
+  await apiClient.post('/api/vocab', body).catch(fail)
+}
+
+export async function removeValue(kind: string, value: string, appliesTo?: string): Promise<void> {
+  await apiClient.delete('/api/vocab', { params: { kind, value, appliesTo } }).catch(fail)
+}
+
+export type EdgeRow = { type: string; from: string; to: string; rank: number }
+
+/** Every edge of every relation type, as key pairs. */
+export async function listEdges(): Promise<EdgeRow[]> {
+  const { data } = await apiClient.get<{ edges: EdgeRow[] }>('/api/edges').catch(fail)
+  return data.edges
+}

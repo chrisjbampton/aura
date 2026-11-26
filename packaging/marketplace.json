@@ -1,0 +1,11 @@
+{
+  "name": "aura-local",
+  "owner": { "name": "Aura" },
+  "plugins": [
+    {
+      "name": "aura",
+      "source": "./plugins/aura",
+      "description": "Aura: a graph of work shared by you and your AI agents (MCP server, /aura:workitem, /aura:handover)."
+    }
+  ]
+}

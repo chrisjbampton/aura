@@ -1,0 +1,62 @@
+using Aura.Api.Data;
+using Aura.Api.Models;
+using Aura.Api.Services;
+using Microsoft.EntityFrameworkCore;
+
+namespace Aura.Api.Endpoints;
+
+public static class SettingsEndpoints
+{
+    public static void MapSettingsEndpoints(this WebApplication app)
+    {
+        var g = app.MapGroup("/api/settings");
+        g.MapGet("", GetSettings);
+        g.MapPut("", PutSettings);
+    }
+
+    record SettingsRequest(string? WorkItemsRoot = null, string? ArchiveRoot = null);
+
+    static async Task<IResult> GetSettings(AuraDbContext db, IConfiguration config)
+    {
+        var roots = await DocsSettings.LoadAsync(db);
+        return Results.Ok(new
+        {
+            docs = new
+            {
+                workItemsRoot = roots.WorkItems ?? "",
+                archiveRoot = roots.Archive ?? "",
+                workItemsExists = roots.WorkItems != null && Directory.Exists(roots.WorkItems),
+                archiveIsDefault = !await db.Settings.AnyAsync(s => s.Key == DocsSettings.ArchiveKey && s.Value != null && s.Value != "")
+            },
+            // Read-only: these are set outside the UI (they need a restart).
+            runtime = new
+            {
+                platform = OperatingSystem.IsWindows() ? "windows" : OperatingSystem.IsMacOS() ? "macos" : "linux",
+                databasePath = AuraDatabase.ResolvePath(config["Database:Path"]),
+                urls = config["Urls"] ?? "http://127.0.0.1:5100",
+                version = typeof(SettingsEndpoints).Assembly.GetName().Version?.ToString(3)
+            }
+        });
+    }
+
+    /// <summary>Sets the docs folders. A null field is left alone; an empty string clears it.</summary>
+    static async Task<IResult> PutSettings(AuraDbContext db, IConfiguration config, SettingsRequest req)
+    {
+        if (DocsSettings.Validate(req.WorkItemsRoot, mustExist: true) is { } e1) return Results.BadRequest(new { error = e1 });
+        // The archive folder is created on first use, so it need not exist yet.
+        if (DocsSettings.Validate(req.ArchiveRoot, mustExist: false) is { } e2) return Results.BadRequest(new { error = e2 });
+
+        async Task Set(string key, string? value)
+        {
+            if (value == null) return;
+            var row = await db.Settings.FindAsync(key);
+            if (string.IsNullOrWhiteSpace(value)) { if (row != null) db.Settings.Remove(row); return; }
+            if (row == null) db.Settings.Add(new Setting { Key = key, Value = value.Trim() });
+            else row.Value = value.Trim();
+        }
+        await Set(DocsSettings.WorkItemsKey, req.WorkItemsRoot);
+        await Set(DocsSettings.ArchiveKey, req.ArchiveRoot);
+        await db.SaveChangesAsync();
+        return await GetSettings(db, config);
+    }
+}

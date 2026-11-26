@@ -1,0 +1,19 @@
+# Build output
+bin/
+obj/
+dist/
+Aura.Web/dist/
+node_modules/
+
+# Local data
+*.db
+*.db-shm
+*.db-wal
+
+# Local tooling / editor
+.claude/settings.local.json
+.vs/
+.vscode/
+.idea/
+*.user
+*.log

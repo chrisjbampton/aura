@@ -1,0 +1,49 @@
+name: build
+on:
+  push:
+  pull_request:
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest,  rid: linux-x64,  ext: tar.gz, exe: "" }
+          - { os: windows-latest, rid: win-x64,    ext: zip,    exe: ".exe" }
+          - { os: macos-latest,   rid: osx-arm64,  ext: tar.gz, exe: "" }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+
+      - name: Package
+        run: ./package.sh ${{ matrix.rid }}
+
+      - name: Unpack and start the packaged server
+        run: |
+          mkdir run && cd run
+          if [ "${{ matrix.ext }}" = zip ]; then python3 -m zipfile -e ../dist/*.zip . ; else tar -xzf ../dist/*.tar.gz; fi
+          cd aura-*
+          chmod +x server/aura-server${{ matrix.exe }} mcp/aura-mcp${{ matrix.exe }} 2>/dev/null || true
+          export Database__Path="$RUNNER_TEMP/aura-smoke.db" Urls="http://localhost:5100"
+          nohup ./server/aura-server${{ matrix.exe }} > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:5100/api/health && break; sleep 1; done
+
+      - name: API smoke test
+        run: tests/smoke.sh http://localhost:5100
+
+      - name: Server log
+        if: failure()
+        run: cat "$RUNNER_TEMP/server.log"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aura-${{ matrix.rid }}
+          path: dist/aura-*

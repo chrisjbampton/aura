@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Aura.Api/Aura.Api.csproj" />
+  <Project Path="Aura.Mcp/Aura.Mcp.csproj" />
+  <Project Path="Aura.Transfer/Aura.Transfer.csproj" />
+</Solution>
