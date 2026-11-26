@@ -46,7 +46,9 @@ jobs:
 
       - name: Server log
         if: failure() && matrix.smoke
-        run: cat "$RUNNER_TEMP/server.log"
+        run: |
+          cat "$RUNNER_TEMP/server.log"
+          cat run/aura-*/server/logs/*.txt 2>/dev/null || echo "(no app log)"
 
       - uses: actions/upload-artifact@v4
         with:

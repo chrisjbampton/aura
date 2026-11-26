@@ -18,9 +18,14 @@ check "spa fallback"      '<div id="root">'              "$(get /nodes/does-not-
 check "settings"          '"runtime"'                    "$(get /api/settings)"
 check "vocabulary seeded" '"statuses"'                   "$(get /api/vocab)"
 
-check "create parent"     "\"key\":\"$run-P\""           "$(send POST /api/nodes "{\"type\":\"story\",\"title\":\"parent\",\"key\":\"$run-P\",\"status\":\"Active\"}")"
-check "create child"      "\"key\":\"$run-C\""           "$(send POST /api/nodes "{\"type\":\"task\",\"title\":\"child\",\"key\":\"$run-C\",\"status\":\"Active\",\"parentKey\":\"$run-P\"}")"
-check "create idempotent" '"existing":true'              "$(send POST /api/nodes "{\"type\":\"story\",\"title\":\"parent\",\"key\":\"$run-P\"}")"
+# Bodies are built here, not inline in "$(send ...)": bash 3.2 (macOS /bin/bash) brace-expands a
+# double-quoted {\"a\":...,\"b\":...} inside $( ) and calls send once per fragment.
+body_p=$(printf '{"type":"story","title":"parent","key":"%s-P","status":"Active"}' "$run")
+body_c=$(printf '{"type":"task","title":"child","key":"%s-C","status":"Active","parentKey":"%s-P"}' "$run" "$run")
+body_p2=$(printf '{"type":"story","title":"parent","key":"%s-P"}' "$run")
+check "create parent"     "\"key\":\"$run-P\""           "$(send POST /api/nodes "$body_p")"
+check "create child"      "\"key\":\"$run-C\""           "$(send POST /api/nodes "$body_c")"
+check "create idempotent" '"existing":true'              "$(send POST /api/nodes "$body_p2")"
 check "get shows parent"  "\"parent\":\"$run-P\""        "$(get /api/nodes/$run-C)"
 check "list by parent"    "$run-C"                       "$(get "/api/nodes?parent=$run-P")"
 check "case-insensitive key" "\"key\":\"$run-P\""        "$(get /api/nodes/$(echo "$run-P" | tr 'A-Z' 'a-z'))"
