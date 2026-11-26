@@ -1,5 +1,8 @@
 # AURA — a graph of work
 
+<img width="1969" height="927" alt="image" src="https://github.com/user-attachments/assets/7b0a7eef-f9db-4490-9240-481d68172c01" />
+
+
 **Status:** In Development
 
 > Read by the IT Self-Service Portal's status sync (WF14); the deploy workflow updates it on a successful deploy to `main`. Keep the exact format `**Status:** <In Development|Live>`.
