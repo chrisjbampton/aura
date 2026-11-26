@@ -1,0 +1,48 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      # Replace this with your real deploy step, e.g.:
+      #   - uses: Azure/static-web-apps-deploy@v1
+      #     with:
+      #       azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+      #       app_location: "/"
+      #       output_location: "dist"
+      - name: Deploy
+        run: echo "TODO: wire up your real deploy step here"
+
+      - name: Mark README as Live
+        if: success()
+        run: |
+          if grep -q '\*\*Status:\*\* Live' README.md; then
+            echo "README already marked Live - skipping commit"
+            exit 0
+          fi
+          sed -i 's/\*\*Status:\*\*.*/\*\*Status:\*\* Live/' README.md
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git commit -m "chore: mark app as Live [skip ci]" || echo "nothing to commit"
+          git push
