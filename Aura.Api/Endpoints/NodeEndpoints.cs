@@ -281,7 +281,7 @@ public static class NodeEndpoints
         string? SourceType = null, string? SourceId = null, bool? MarkSynced = null, DateTime? SyncedAt = null,
         DateTime? SnoozedUntil = null, int? SnoozeDays = null, bool? Unsnooze = null,
         JsonElement? Properties = null, string? Note = null, string? Author = null,
-        string? ExpectedVersion = null, bool Silent = false, bool CascadeDescendants = false);
+        string? ExpectedVersion = null, bool? Silent = null, bool? CascadeDescendants = null);
 
     static async Task<IResult> UpdateNode(AuraDbContext db, string keyOrId, UpdateNodeRequest req)
     {
@@ -318,10 +318,10 @@ public static class NodeEndpoints
                 // A node that just became Done (directly, or by cascade) has its story docs folder archived.
                 var finished = new List<string>();
                 if (IsDone(node.Status) && !wasDone) finished.Add(node.Key);
-                if (req.CascadeDescendants) finished.AddRange(await CascadeDoneAsync(db, node, req.Author, warnings));
+                if (req.CascadeDescendants == true) finished.AddRange(await CascadeDoneAsync(db, node, req.Author, warnings));
                 else if (IsDone(node.Status) && !wasDone) await WarnOpenDescendantsAsync(db, node, warnings);
                 await FileEndpoints.ArchiveNodeFoldersAsync(db, finished, warnings);
-                if (req.Silent) return Results.Ok(Ok(node, warnings));
+                if (req.Silent == true) return Results.Ok(Ok(node, warnings));
                 return Results.Ok(new { warnings = warnings.Count > 0 ? warnings : null, detail = await DetailAsync(db, node, 20) });
             }
             catch (DbUpdateConcurrencyException)
