@@ -5,6 +5,7 @@ import { OrgChart } from '@/components/orgchart/OrgChart'
 import { ProposalsCard } from '@/components/proposals/ProposalsCard'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { UsageCard } from '@/components/usage/UsageCard'
 import { ArtifactsCard } from '@/components/workstream/ArtifactsCard'
 import { HideDoneToggle } from '@/components/workstream/HideDoneToggle'
 import { TaskList } from '@/components/workstream/TaskList'
@@ -54,6 +55,8 @@ function Run({ nodeKey }: { nodeKey: string }) {
           </Tabs>
         </CardContent>
       </Card>
+
+      <UsageCard nodeKey={nodeKey} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Upcoming model={model} withProposed={false} />

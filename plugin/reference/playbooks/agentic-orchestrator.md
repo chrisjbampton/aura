@@ -8,7 +8,8 @@ For the session that runs an `agentic-workstream`: it plans, starts agents, and 
 `update_node(<KEY>, properties=…)` with `orchestrator` (a display name), `orchestratorSession` (your session id), `repo`
 (the full path of the folder this session runs in) and `orchestratorSeenAt` (now, ISO 8601 UTC). The session id is the
 name of your transcript file, `~/.claude/projects/<folder>/<session id>.jsonl`; if unsure which file is yours, take the
-newest one that mentions `<KEY>`.
+newest one that mentions `<KEY>`. Also add it to `sessionIds` (send the whole array, earlier ids included), which is
+never cleared: it is what your token usage is counted by.
 
 **Keep the heartbeat:** refresh `orchestratorSeenAt` at least every 5 minutes while you work. After 10 minutes the web UI
 reports the orchestrator as not running and offers to start another.
