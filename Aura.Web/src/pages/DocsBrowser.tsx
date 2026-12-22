@@ -6,6 +6,7 @@ import remarkGfm from 'remark-gfm'
 import { listWorkItems, getWorkItemFileUrl, archiveWorkItemFolder } from '../api/files'
 import type { WorkItemFolder } from '../types/aura'
 import { NodeAnchor } from '@/components/NodeAnchor'
+import { SandboxedFrame } from '@/components/SandboxedFrame'
 
 const KNOWN_FILES = ['overview.md', 'investigation.md', 'implementation.md', 'report.html', 'handover.md'] as const
 const TYPE_ORDER = ['defect', 'bug-fix', 'pr-update', 'pr-review', 'story', 'task', 'escalation']
@@ -42,11 +43,10 @@ function FileViewer({ folder, filename }: { folder: string; filename: string }) 
 
   if (ext === 'html' || ext === 'htm') {
     return (
-      <iframe
+      <SandboxedFrame
         src={url}
         className="w-full h-full border-0"
         title={filename}
-        sandbox="allow-scripts allow-same-origin"
       />
     )
   }

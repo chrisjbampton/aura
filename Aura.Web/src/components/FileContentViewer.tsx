@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { getWorkItemFileUrl } from '../api/files'
+import { SandboxedFrame } from '@/components/SandboxedFrame'
 
 function fileIcon(filename: string) {
   const ext = filename.split('.').pop()?.toLowerCase()
@@ -88,12 +89,11 @@ export function FileContentViewer({ folder, filename, defaultOpen = false }: Fil
       {open && (
         <div className="border-t">
           {isHtml ? (
-            <iframe
+            <SandboxedFrame
               src={url}
               className="w-full border-0 block"
               style={{ height: '60vh' }}
               title={filename}
-              sandbox="allow-scripts allow-same-origin"
             />
           ) : isMarkdown ? (
             <MarkdownBody folder={folder} filename={filename} />

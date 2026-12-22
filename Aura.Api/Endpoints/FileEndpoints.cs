@@ -140,7 +140,7 @@ public static class FileEndpoints
         return Results.Ok(result);
     }
 
-    static async Task<IResult> ServeWorkItemFile(AuraDbContext db, string folder, string filename)
+    static async Task<IResult> ServeWorkItemFile(AuraDbContext db, HttpResponse response, string folder, string filename)
     {
         var roots = await DocsSettings.LoadAsync(db);
         if (!roots.Configured) return Results.BadRequest(new { error = NotConfigured });
@@ -161,6 +161,10 @@ public static class FileEndpoints
             ".txt" => "text/plain",
             _ => "application/octet-stream"
         };
+
+        // Nothing here may be read as a type it is not named as, and a page never gets Aura's origin.
+        response.Headers.XContentTypeOptions = "nosniff";
+        if (contentType == "text/html") SandboxedHtml.Protect(response);
 
         return Results.Stream(File.OpenRead(filePath), contentType);
     }

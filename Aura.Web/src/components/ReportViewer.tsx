@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { getWorkItemFileUrl } from '../api/files'
+import { SandboxedFrame } from '@/components/SandboxedFrame'
 
 interface ReportViewerProps {
   folder: string
@@ -32,12 +33,11 @@ export function ReportViewer({ folder }: ReportViewerProps) {
               Open in new tab ↗
             </a>
           </div>
-          <iframe
+          <SandboxedFrame
             src={url}
             className="w-full border-0"
             style={{ height: '60vh' }}
             title={`${folder} report`}
-            sandbox="allow-scripts allow-same-origin"
           />
         </div>
       )}

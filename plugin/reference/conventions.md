@@ -108,7 +108,8 @@ The web UI's **Agentic work** and **Agents** pages are drawn from these conventi
 - **HTML artifacts** (`kind` `review-page`, `contact-sheet` or `report`) must be **self-contained**: CSS and scripts
   inline, images and fonts as `data:` URIs, 50 MB at most. They are shown sandboxed, with no network, no access to Aura
   and no same origin: external files do not load, `fetch` fails and `localStorage` is unavailable, so keep state in the
-  page and offer a copy button or download for anything the person should send back.
+  page and offer a copy button or download for anything the person should send back. HTML in the work-item docs folders
+  (the Docs page) is shown the same way, so the same rules apply to it.
 
 ## Syncing with an external system
 

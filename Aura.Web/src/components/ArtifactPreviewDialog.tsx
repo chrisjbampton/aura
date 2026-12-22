@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ExternalLink } from 'lucide-react'
 import { getPreviewText, htmlPreviewUrl, previewUrl } from '@/api/preview'
 import { Markdown } from '@/components/Markdown'
+import { SandboxedFrame } from '@/components/SandboxedFrame'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 export interface Preview {
@@ -17,21 +18,8 @@ function MarkdownPreview({ path }: { path: string }) {
   return <Markdown>{data ?? ''}</Markdown>
 }
 
-/** An agent wrote the page: scripts run, but without allow-same-origin it cannot reach Aura. */
-function HtmlPreview({ path, title }: { path: string; title: string }) {
-  return (
-    <iframe
-      src={htmlPreviewUrl(path)}
-      title={title}
-      sandbox="allow-scripts allow-popups allow-downloads"
-      referrerPolicy="no-referrer"
-      className="h-full w-full rounded-md border border-border bg-white"
-    />
-  )
-}
-
 function PreviewBody({ preview: { how, path, title } }: { preview: Preview }) {
-  if (how === 'html') return <HtmlPreview path={path} title={title} />
+  if (how === 'html') return <SandboxedFrame src={htmlPreviewUrl(path)} title={title} className="h-full w-full rounded-md border border-border" />
   if (how === 'markdown') return <MarkdownPreview path={path} />
   return <img src={previewUrl(path)} alt={title} className="mx-auto max-w-full" />
 }

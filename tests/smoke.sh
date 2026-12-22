@@ -197,6 +197,21 @@ check "html traversal refused"       '400'                   "$(html "$root/../o
 send PUT /api/settings "{\"previewRoots\":${previous:-[]}}" >/dev/null
 rm -rf "$tmp"
 
+# The docs folder serves HTML under the same headers.
+previousDocs=$(get /api/settings | sed -n 's/.*"workItemsRoot":"\([^"]*\)".*/\1/p')
+docs=$(mktemp -d); mkdir "$docs/$run-doc"; printf '<!doctype html><p>docs report</p>' > "$docs/$run-doc/report.html"; printf 'x' > "$docs/$run-doc/data.bin"
+send PUT /api/settings "$(printf '{"workItemsRoot":"%s"}' "$(native "$docs")")" >/dev/null
+served() { curl -s -D - "$base/api/files/workitems/$run-doc/$1" | tr -d '\r'; }
+page=$(served report.html)
+check "docs html served"             'docs report'           "$page"
+check "docs html is sandboxed"       'Content-Security-Policy: sandbox allow-scripts allow-popups allow-downloads;' "$page"
+check "docs html can contact nothing" "connect-src 'none'"   "$page"
+check "docs html is never same origin" 'absent'              "$(echo "$page" | grep -q allow-same-origin || echo absent)"
+check "docs html sends no referrer"  'Referrer-Policy: no-referrer' "$page"
+check "docs files are not sniffed"   'nosniff'               "$(served data.bin)"
+send PUT /api/settings "$(printf '{"workItemsRoot":"%s"}' "$previousDocs")" >/dev/null
+rm -rf "$docs"
+
 ref=$(get "/api/nodes?type=doc&q=$run&includeClosed=true" | sed -n 's/.*"key":"\([^"]*\)".*/\1/p')
 send DELETE /api/nodes/$ref >/dev/null; send DELETE /api/nodes/$run-A >/dev/null
 send DELETE /api/nodes/$run-C >/dev/null; send DELETE /api/nodes/$run-P >/dev/null
