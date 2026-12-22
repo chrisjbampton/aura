@@ -2,7 +2,7 @@ import { Bot, ChevronDown, ChevronRight, Lock } from 'lucide-react'
 import { NodeAnchor } from '@/components/NodeAnchor'
 import { StatusBadge, TypeBadge, statusRowColor } from '@/components/NodeBits'
 import { ContextMarker } from '@/components/orgchart/ContextMarker'
-import { isQuiet, prop, QUIET_LABEL, runTime } from '@/lib/agents'
+import { isQuiet, isRunning, prop, QUIET_LABEL, runTime } from '@/lib/agents'
 import type { OrgNode } from '@/lib/orgchart'
 import { fmtDuration } from '@/lib/time'
 import { cn } from '@/lib/utils'
@@ -18,7 +18,7 @@ function AgentBox({ entry, done, now }: { entry: OrgNode; done: boolean; now: nu
   const ran = runTime(node, now)
   return (
     <NodeAnchor nodeKey={node.key} title={node.title}
-      className={cn(BOX, 'rounded-2xl', statusRowColor(node.status, false),
+      className={cn(BOX, 'rounded-2xl', statusRowColor(node.status, false), isRunning(node) && 'agent-running',
         quiet && 'border-2 border-amber-500 bg-amber-100 dark:bg-amber-950/60', done && 'opacity-60')}>
       <div className="flex items-center gap-1 font-medium">
         <Bot size={13} className="shrink-0" />

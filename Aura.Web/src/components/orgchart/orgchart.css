@@ -88,3 +88,30 @@
   display: inline-block;
   text-align: left;
 }
+
+/* A working agent: a band of light sweeping across its box, to draw the eye. */
+.org-chart .agent-running {
+  position: relative;
+  overflow: hidden;
+}
+
+.org-chart .agent-running::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, hsl(217 91% 60% / 0.28) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: agent-sweep 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes agent-sweep {
+  to { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .org-chart .agent-running::after {
+    content: none;
+    animation: none;
+  }
+}
