@@ -70,7 +70,8 @@ public static class VocabEndpoints
         foreach (var (v, d) in new[]
         {
             ("workstream", "A thread of work you track end to end"), ("epic", "A large body of work made of stories"),
-            ("story", "A user-facing piece of work"), ("task", "A unit of work"), ("defect", "A defect to investigate and fix"),
+            ("story", "A user-facing piece of work"), ("task", "A unit of work"),
+            ("art", "An art request: one asset to generate, under the work that needs it"), ("defect", "A defect to investigate and fix"),
             ("bug-fix", "A bug to fix"), ("investigation", "Open-ended investigation"), ("pr-review", "A PR to review"),
             ("escalation", "A question or issue waiting on a person"),
             ("agent", "Reference: an AI agent working on its parent work item"),
@@ -87,6 +88,7 @@ public static class VocabEndpoints
 
         foreach (var v in new[] { "Pending", "Active", "InProgress", "Waiting", "Blocked", "Escalated", "Parked" })
             Add(VocabEntry.KindStatus, v);
+        Add(VocabEntry.KindStatus, "Proposed", "Suggested outside the current task and awaiting triage");
         Add(VocabEntry.KindStatus, "Done", "Finished", closed: true);
         Add(VocabEntry.KindStatus, "Failed", "Abandoned or could not be completed", closed: true);
 

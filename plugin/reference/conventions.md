@@ -40,6 +40,7 @@ Statuses are free text. In use:
 | `Blocked` | Waiting on someone/something; reason in `properties.blockedReason`. |
 | `Escalated` | Needs a human; question in `properties.escalation.question`. |
 | `Parked` | Set aside. |
+| `Proposed` | Suggested outside the current task; awaiting triage. |
 | `Active` / `Waiting` | Workstreams/epics: in motion / waiting on `properties.waitingOn`. |
 | `Done`, `Failed` | **Closed**: hidden from lists unless `includeClosed`. |
 
@@ -68,8 +69,10 @@ A status change is logged as an event automatically; `note` adds context to it.
 
 The web UI's **Agents** page and a workstream's **work view** are drawn from these conventions.
 
-- Work is `workstream` → `epic` → `story` / `task` through `parent`; dependencies are `blocked-by`. Tag a task `gate` when
+- Work is `workstream` → `epic` → `story` / `task` / `art` through `parent` (`art` is one asset to generate, under the
+  work item that needs it); dependencies are `blocked-by`. Tag a task `gate` when
   it needs a person's approval or a test run before what follows.
+- Work an agent suggests outside its own task is created with status `Proposed` (give `author`), and waits for triage.
 - Each running AI agent is a node of type `agent` whose **parent is the work item it is working on** (a helper's parent is
   the agent that started it). Properties, all optional strings: `role`, `model`, `agentId`, `worktree`, `branch`,
   `startedAt`, `endedAt`, `result`. Status `InProgress` while running, then `Done` or `Failed`.

@@ -18,6 +18,8 @@ check "spa fallback"      '<div id="root">'              "$(get /nodes/does-not-
 check "settings"          '"runtime"'                    "$(get /api/settings)"
 check "vocabulary seeded" '"statuses"'                   "$(get /api/vocab)"
 check "agent type seeded" '"value":"agent"'              "$(get /api/vocab?kind=type)"
+check "art type seeded"   '"value":"art"'                "$(get /api/vocab?kind=type)"
+check "Proposed seeded open" '"value":"Proposed","closed":false' "$(get /api/vocab?kind=status)"
 
 # Bodies are built here, not inline in "$(send ...)": bash 3.2 (macOS /bin/bash) brace-expands a
 # double-quoted {\"a\":...,\"b\":...} inside $( ) and calls send once per fragment.

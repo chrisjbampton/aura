@@ -3,12 +3,13 @@ import { NodeLink, StatusBadge } from '@/components/NodeBits'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { prop } from '@/lib/agents'
 import { nodeHref } from '@/lib/utils'
-import { blockedItems, readyNext, type WorkModel } from '@/lib/workstream'
+import { blockedItems, proposedItems, readyNext, type WorkModel } from '@/lib/workstream'
 
-/** What can start next, and what cannot yet and why. */
+/** What can start next, what cannot yet and why, and what has only been suggested. */
 export function Upcoming({ model }: { model: WorkModel }) {
   const ready = readyNext(model)
   const blocked = blockedItems(model)
+  const proposed = proposedItems(model)
   return (
     <Card>
       <CardHeader className="pb-2"><CardTitle className="text-sm">Upcoming</CardTitle></CardHeader>
@@ -36,6 +37,20 @@ export function Upcoming({ model }: { model: WorkModel }) {
             </div>
           ))}
         </div>
+        {proposed.length > 0 && (
+          <div className="space-y-2">
+            <div className="text-xs font-medium text-muted-foreground">Proposed ({proposed.length})</div>
+            {proposed.map(({ node, parent, proposedBy }) => (
+              <div key={node.key} className="text-sm">
+                <div className="truncate"><NodeLink node={node} /></div>
+                <div className="truncate pl-3 text-xs text-muted-foreground">
+                  {parent && <>under <Link to={nodeHref(parent.key)} title={parent.title} className="font-mono hover:underline">{parent.key}</Link></>}
+                  {proposedBy && ` · proposed by ${proposedBy}`}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </CardContent>
     </Card>
   )

@@ -6,7 +6,8 @@ using static Aura.Api.Endpoints.NodeHelpers;
 namespace Aura.Api.Endpoints;
 
 /// <summary>The node at the other end of a relation. Properties are only filled for 'links' targets (references).</summary>
-public sealed record EdgePeer(string Type, int Rank, string Key, string NodeType, string Title, string? Status, JsonElement? Properties);
+public sealed record EdgePeer(string Type, int Rank, string Key, string NodeType, string Title, string? Status, JsonElement? Properties,
+    string? CreatedBy);
 
 public sealed record NodeEdges(List<EdgePeer> Out, List<EdgePeer> In)
 {
@@ -33,7 +34,7 @@ public static class NodeGraphQueries
             .OrderBy(e => e.Type).ThenBy(e => e.Rank).ThenBy(e => e.Id)
             .Select(e => new
             {
-                e.Type, e.Rank, e.FromId, e.ToId,
+                e.Type, e.Rank, e.FromId, e.ToId, e.CreatedBy,
                 FromKey = e.From.Key, FromType = e.From.Type, FromTitle = e.From.Title, FromStatus = e.From.Status,
                 ToKey = e.To.Key, ToType = e.To.Type, ToTitle = e.To.Title, ToStatus = e.To.Status,
                 ToProperties = e.Type == LinksType ? e.To.Properties : null
@@ -44,9 +45,9 @@ public static class NodeGraphQueries
         foreach (var r in rows)
         {
             if (result.TryGetValue(r.FromId, out var from))
-                from.Out.Add(new EdgePeer(r.Type, r.Rank, r.ToKey, r.ToType, r.ToTitle, r.ToStatus, ParseProperties(r.ToProperties)));
+                from.Out.Add(new EdgePeer(r.Type, r.Rank, r.ToKey, r.ToType, r.ToTitle, r.ToStatus, ParseProperties(r.ToProperties), r.CreatedBy));
             if (result.TryGetValue(r.ToId, out var to))
-                to.In.Add(new EdgePeer(r.Type, r.Rank, r.FromKey, r.FromType, r.FromTitle, r.FromStatus, null));
+                to.In.Add(new EdgePeer(r.Type, r.Rank, r.FromKey, r.FromType, r.FromTitle, r.FromStatus, null, r.CreatedBy));
         }
         return result;
     }

@@ -65,6 +65,7 @@ export function statusCounts(items: WorkItem[]): [string, number][] {
   return [...counts].sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
 }
 
+const isProposed = (node: TreeNode) => statusIs(node, 'proposed')
 const isGate = (node: TreeNode) => (node.tags ?? '').toLowerCase().split(',').includes('gate')
 const statusIs = (node: TreeNode, ...names: string[]) => names.includes((node.status ?? '').toLowerCase())
 
@@ -76,6 +77,7 @@ export interface Attention {
 /** Items that need the user: waiting or escalated, and gates that can be acted on now. */
 export function waitingOnYou(model: WorkModel): Attention[] {
   return model.items.flatMap(({ node, blockers }) => {
+    if (isProposed(node)) return []
     if (statusIs(node, 'waiting', 'escalated')) {
       const escalation = node.properties?.escalation as { question?: string } | undefined
       return [{ node, reason: escalation?.question ?? prop(node, 'waitingOn') ?? node.status! }]
@@ -90,7 +92,23 @@ export function readyNext(model: WorkModel): WorkItem[] {
 }
 
 export function blockedItems(model: WorkModel): WorkItem[] {
-  return model.items.filter((i) => !model.closed(i.node.status) && (i.blockers.length > 0 || statusIs(i.node, 'blocked')))
+  return model.items.filter((i) =>
+    !model.closed(i.node.status) && !isProposed(i.node) && (i.blockers.length > 0 || statusIs(i.node, 'blocked')))
+}
+
+export interface Proposal {
+  node: TreeNode
+  parent?: EdgePeer
+  /** Who put it there: aura keeps no creation event, so this is whoever linked it to its parent. */
+  proposedBy?: string
+}
+
+/** Work suggested outside someone's task, waiting to be triaged. */
+export function proposedItems(model: WorkModel): Proposal[] {
+  return model.items.filter((i) => isProposed(i.node)).map(({ node }) => {
+    const parent = node.edges.out.find((e) => e.type === 'parent')
+    return { node, parent, proposedBy: parent?.createdBy }
+  })
 }
 
 export interface AgentGroup {

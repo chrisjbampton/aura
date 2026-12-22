@@ -6,7 +6,7 @@ import { statusCounts, type WorkModel } from '@/lib/workstream'
 const SEGMENT_COLORS: Record<string, string> = {
   done: 'bg-green-500', merged: 'bg-green-500', inprogress: 'bg-blue-500', active: 'bg-blue-400',
   waiting: 'bg-orange-400', escalated: 'bg-orange-500', blocked: 'bg-red-500', failed: 'bg-red-800',
-  pending: 'bg-slate-300 dark:bg-slate-600',
+  pending: 'bg-slate-300 dark:bg-slate-600', proposed: 'bg-purple-300 dark:bg-purple-700',
 }
 const segmentColor = (status: string) => SEGMENT_COLORS[status.toLowerCase()] ?? 'bg-gray-400'
 

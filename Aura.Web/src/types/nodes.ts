@@ -80,6 +80,8 @@ export interface EdgePeer {
   status?: string
   /** Only on the targets of 'links' relations. */
   properties?: Record<string, unknown>
+  /** Who added the relation. */
+  createdBy?: string
 }
 
 export interface NodeEvent {

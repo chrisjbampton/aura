@@ -14,6 +14,13 @@ function Thumbnail({ path, title }: { path: string; title: string }) {
   return <img src={previewUrl(path)} alt={title} onError={() => setFailed(true)} className="h-16 w-24 rounded border border-border object-cover" />
 }
 
+/** A long local path is cut to its last folders so the file name stays visible; URLs read from the front. */
+function shortTarget(target: string): string {
+  if (/^https?:/i.test(target)) return target
+  const parts = target.split(/[\\/]/)
+  return parts.length > 3 ? `…/${parts.slice(-2).join('/')}` : target
+}
+
 function ArtifactRow({ artifact, showSources, onPreview }: {
   artifact: Artifact
   showSources: boolean
@@ -37,11 +44,13 @@ function ArtifactRow({ artifact, showSources, onPreview }: {
           : open
             ? <button type="button" onClick={open} className="font-medium text-left hover:underline">{artifact.title}</button>
             : <span className="font-medium">{artifact.title}</span>}
-        <div className="truncate font-mono text-xs text-muted-foreground" title={artifact.target}>{artifact.target ?? 'no target'}</div>
-      </div>
-      <div className="flex gap-2 text-xs text-muted-foreground font-mono">
-        {showSources && artifact.sources.map((s) => <Link key={s} to={nodeHref(s)} className="hover:underline">{s}</Link>)}
-        <Link to={nodeHref(artifact.key)} className="hover:underline" title="The reference node">{artifact.key}</Link>
+        <div className="truncate font-mono text-xs text-muted-foreground" title={artifact.target}>
+          {artifact.target ? shortTarget(artifact.target) : 'no target'}
+        </div>
+        <div className="flex flex-wrap gap-2 font-mono text-xs text-muted-foreground">
+          {showSources && artifact.sources.map((s) => <Link key={s} to={nodeHref(s)} className="hover:underline">{s}</Link>)}
+          <Link to={nodeHref(artifact.key)} className="hover:underline" title="The reference node">{artifact.key}</Link>
+        </div>
       </div>
     </div>
   )
