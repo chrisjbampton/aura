@@ -39,7 +39,7 @@ public static class NodeTools
         [Description("Include body and properties.")] bool? full = null,
         [Description("Sort order: default is priority then created. 'updated' = most recently updated first.")] string? sort = null,
         [Description("Max results (default 200, max 1000).")] int? limit = null,
-        [Description("Include each node's ancestors, nearest first, up to its workstream or project.")] bool? ancestors = null,
+        [Description("Include each node's ancestors, nearest first, up to its agentic workstream, else its workstream or project.")] bool? ancestors = null,
         [Description("Include the latest event each node authored (author = its key) on itself or the work it is under - e.g. an agent's last comment.")] bool? authoredEvent = null)
         => Get(http, "/api/nodes" + Query(("type", type), ("status", status), ("excludeStatus", excludeStatus), ("tag", tag), ("q", q),
             ("sourceType", sourceType), ("sourceId", sourceId), ("syncedBefore", syncedBefore), ("parent", parent), ("roots", Flag(roots)),

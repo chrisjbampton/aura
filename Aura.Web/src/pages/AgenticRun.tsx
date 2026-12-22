@@ -1,0 +1,54 @@
+import { useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { OrgChart } from '@/components/orgchart/OrgChart'
+import { Card, CardContent } from '@/components/ui/card'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ArtifactsCard } from '@/components/workstream/ArtifactsCard'
+import { TaskList } from '@/components/workstream/TaskList'
+import { Upcoming } from '@/components/workstream/Upcoming'
+import { WaitingBanner } from '@/components/workstream/WaitingBanner'
+import { WorkHeader } from '@/components/workstream/WorkHeader'
+import { useWorkModel } from '@/lib/useWorkModel'
+import { waitingOnYou } from '@/lib/workstream'
+
+function Run({ nodeKey }: { nodeKey: string }) {
+  const { model, truncated, error } = useWorkModel(nodeKey)
+  const [view, setView] = useState('chart')
+
+  if (error) return <p className="text-sm text-destructive">{error.message}</p>
+  if (!model) return <p className="text-sm text-muted-foreground">Loading…</p>
+
+  return (
+    <div className="space-y-4">
+      <Link to="/agentic" className="text-sm text-muted-foreground hover:underline">← Agentic work</Link>
+      <WorkHeader model={model} />
+      {truncated && <p className="text-sm text-destructive">Too many items to load them all: this view is incomplete.</p>}
+      <WaitingBanner items={waitingOnYou(model)} />
+
+      <Card>
+        <CardContent className="pt-4">
+          <Tabs value={view} onValueChange={setView}>
+            <TabsList>
+              <TabsTrigger value="chart">Org chart</TabsTrigger>
+              <TabsTrigger value="list">List</TabsTrigger>
+            </TabsList>
+            {/* Kept mounted so that switching tabs does not lose which branches are open. */}
+            <TabsContent value="chart" forceMount className="data-[state=inactive]:hidden"><OrgChart model={model} /></TabsContent>
+            <TabsContent value="list"><TaskList model={model} /></TabsContent>
+          </Tabs>
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Upcoming model={model} />
+        <ArtifactsCard model={model} />
+      </div>
+    </div>
+  )
+}
+
+export function AgenticRun() {
+  const { key = '' } = useParams()
+  // Keyed so that open branches and zoom do not carry over from one run to another.
+  return <Run key={key} nodeKey={key} />
+}

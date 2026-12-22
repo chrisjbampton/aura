@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom'
-import { cn, fmtDate, nodeHref } from '@/lib/utils'
+import { NodeAnchor } from '@/components/NodeAnchor'
+import { cn, fmtDate } from '@/lib/utils'
 import type { NodeSummary } from '@/types/nodes'
 
 // Status is free text, so colour by well-known names and fall back to neutral.
@@ -50,6 +50,7 @@ export function StatusBadge({ status }: { status?: string }) {
 // Distinct hues per type; kept away from the status palette (blue/green/red/orange) where possible.
 const TYPE_COLORS: Record<string, string> = {
   workstream: 'bg-violet-100 dark:bg-violet-900/50 text-violet-800 dark:text-violet-300 border-violet-200 dark:border-violet-800',
+  agenticworkstream: 'bg-violet-100 dark:bg-violet-900/50 text-violet-800 dark:text-violet-300 border-violet-200 dark:border-violet-800',
   epic: 'bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-300 border-purple-200 dark:border-purple-800',
   story: 'bg-sky-100 dark:bg-sky-900/50 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-800',
   task: 'bg-cyan-100 dark:bg-cyan-900/50 text-cyan-800 dark:text-cyan-300 border-cyan-200 dark:border-cyan-800',
@@ -70,6 +71,7 @@ const TYPE_COLORS: Record<string, string> = {
 // Row tints for the Hierarchy "Type" highlight: [child row, root row]. Same hues as TYPE_COLORS.
 const TYPE_ROW_COLORS: Record<string, [string, string]> = {
   workstream: ['bg-violet-50 dark:bg-violet-950/40', 'bg-violet-100 dark:bg-violet-900/50'],
+  agenticworkstream: ['bg-violet-50 dark:bg-violet-950/40', 'bg-violet-100 dark:bg-violet-900/50'],
   epic: ['bg-purple-50 dark:bg-purple-950/40', 'bg-purple-100 dark:bg-purple-900/50'],
   story: ['bg-sky-50 dark:bg-sky-950/40', 'bg-sky-100 dark:bg-sky-900/50'],
   task: ['bg-cyan-50 dark:bg-cyan-950/40', 'bg-cyan-100 dark:bg-cyan-900/50'],
@@ -99,10 +101,10 @@ export function TypeBadge({ type }: { type: string }) {
 
 export function NodeLink({ node }: { node: Pick<NodeSummary, 'key' | 'title'> }) {
   return (
-    <Link to={nodeHref(node.key)} className="hover:underline">
+    <NodeAnchor nodeKey={node.key} className="hover:underline">
       <span className="font-mono text-xs text-muted-foreground mr-2">{node.key}</span>
       {node.title}
-    </Link>
+    </NodeAnchor>
   )
 }
 

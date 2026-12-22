@@ -11,6 +11,8 @@ import { SettingsPage } from './pages/SettingsPage'
 import { FileViewerPage } from './pages/FileViewerPage'
 import { Agents } from './pages/Agents'
 import { Workstream } from './pages/Workstream'
+import { AgenticList } from './pages/AgenticList'
+import { AgenticRun } from './pages/AgenticRun'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -33,6 +35,8 @@ function App() {
             <Route path="hierarchy" element={<Hierarchy />} />
             <Route path="agents" element={<Agents />} />
             <Route path="work/:key" element={<Workstream />} />
+            <Route path="agentic" element={<AgenticList />} />
+            <Route path="agentic/:key" element={<AgenticRun />} />
             <Route path="vocab" element={<VocabPage />} />
             <Route path="docs" element={<DocsBrowser />} />
             <Route path="settings" element={<SettingsPage />} />

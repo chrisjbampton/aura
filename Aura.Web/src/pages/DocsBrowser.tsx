@@ -5,7 +5,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { listWorkItems, getWorkItemFileUrl, archiveWorkItemFolder } from '../api/files'
 import type { WorkItemFolder } from '../types/aura'
-import { nodeHref } from '@/lib/utils'
+import { NodeAnchor } from '@/components/NodeAnchor'
 
 const KNOWN_FILES = ['overview.md', 'investigation.md', 'implementation.md', 'report.html', 'handover.md'] as const
 const TYPE_ORDER = ['defect', 'bug-fix', 'pr-update', 'pr-review', 'story', 'task', 'escalation']
@@ -171,14 +171,14 @@ export function DocsBrowser() {
 
         {/* A matched folder is identified by its node key; an unmatched one has nothing else, so it keeps its name. */}
         {item.nodeKey ? (
-          <Link
-            to={nodeHref(item.nodeKey)}
+          <NodeAnchor
+            nodeKey={item.nodeKey}
             onClick={(e) => e.stopPropagation()}
             className="font-mono text-blue-600 dark:text-blue-400 hover:underline flex-1 min-w-0 truncate"
             title={`${item.nodeKey}${item.nodeStatus ? ` (${item.nodeStatus})` : ''}: ${item.nodeTitle ?? ''}`}
           >
             {item.nodeKey}
-          </Link>
+          </NodeAnchor>
         ) : (
           <span className="truncate flex-1 min-w-0 text-muted-foreground" title={`${item.folder} — no matching Aura node`}>
             {item.descSlug}
@@ -322,9 +322,9 @@ export function DocsBrowser() {
             <div className="flex items-baseline gap-3">
               <h2 className="text-base font-semibold truncate">{folderItem.folder}</h2>
               {folderItem.nodeKey && (
-                <Link to={nodeHref(folderItem.nodeKey)} className="font-mono text-xs text-blue-600 dark:text-blue-400 hover:underline shrink-0">
+                <NodeAnchor nodeKey={folderItem.nodeKey} className="font-mono text-xs text-blue-600 dark:text-blue-400 hover:underline shrink-0">
                   {folderItem.nodeKey}
-                </Link>
+                </NodeAnchor>
               )}
             </div>
             {folderItem.nodeTitle && <p className="text-sm text-muted-foreground mt-0.5">{folderItem.nodeTitle}</p>}

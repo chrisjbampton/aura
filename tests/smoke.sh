@@ -18,6 +18,7 @@ check "spa fallback"      '<div id="root">'              "$(get /nodes/does-not-
 check "settings"          '"runtime"'                    "$(get /api/settings)"
 check "vocabulary seeded" '"statuses"'                   "$(get /api/vocab)"
 check "agent type seeded" '"value":"agent"'              "$(get /api/vocab?kind=type)"
+check "agentic type seeded" '"value":"agentic-workstream"' "$(get /api/vocab?kind=type)"
 check "art type seeded"   '"value":"art"'                "$(get /api/vocab?kind=type)"
 check "Proposed seeded open" '"value":"Proposed","closed":false' "$(get /api/vocab?kind=status)"
 
@@ -62,6 +63,14 @@ check "tree default is unchanged" '"children":[{"id"'    "$(get "/api/nodes/$run
 agents=$(get "/api/nodes?type=agent&status=InProgress&ancestors=true&authoredEvent=true")
 check "agent ancestors"   "\"ancestors\":[{\"key\":\"$run-C\"" "$agents"
 check "agent authored event" '"text":"working on it"'    "$agents"
+
+# An agentic workstream is an agent's scope, even with a plain workstream nearer to it.
+body_s=$(printf '{"type":"agentic-workstream","title":"run","key":"%s-R"}' "$run")
+body_w=$(printf '{"type":"workstream","title":"inner","key":"%s-W","parentKey":"%s-R"}' "$run" "$run")
+body_g=$(printf '{"type":"agent","title":"scoped","key":"%s-G","status":"InProgress","parentKey":"%s-W"}' "$run" "$run")
+for body in "$body_s" "$body_w" "$body_g"; do send POST /api/nodes "$body" >/dev/null; done
+check "agent scope is the agentic workstream" "\"key\":\"$run-R\",\"type\":\"agentic-workstream\"" "$(get "/api/nodes?type=agent&status=InProgress&ancestors=true")"
+for k in G W R; do send DELETE "/api/nodes/$run-$k" >/dev/null; done
 
 # Document preview: only files under an allowed root are served.
 tmp=$(mktemp -d); mkdir "$tmp/allowed" "$tmp/outside"

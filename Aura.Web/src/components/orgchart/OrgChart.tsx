@@ -1,0 +1,75 @@
+import { useRef, useState } from 'react'
+import { NodeAnchor } from '@/components/NodeAnchor'
+import { StatusBadge } from '@/components/NodeBits'
+import { OrgBox } from '@/components/orgchart/OrgBox'
+import { Button } from '@/components/ui/button'
+import { prop } from '@/lib/agents'
+import { orgChildren, spreadTopLevel, type OrgNode } from '@/lib/orgchart'
+import { useNow } from '@/lib/time'
+import type { WorkModel } from '@/lib/workstream'
+import './orgchart.css'
+
+const MIN_ZOOM = 0.3
+const MAX_ZOOM = 1.5
+const clamp = (zoom: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom))
+
+/** A top-down tree of who is doing what: orchestrator, work, then agents. */
+export function OrgChart({ model }: { model: WorkModel }) {
+  const now = useNow()
+  // Only what the user has toggled; everything else follows the default, so it stays right as statuses change.
+  const [toggled, setToggled] = useState<Record<string, boolean>>({})
+  const [zoom, setZoom] = useState(1)
+  const viewport = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLDivElement>(null)
+
+  const { root } = model
+  const branches = orgChildren(root)
+  const spread = spreadTopLevel(branches)
+
+  const fit = () => {
+    if (!viewport.current || !canvas.current) return
+    const natural = canvas.current.getBoundingClientRect().width / zoom
+    setZoom(clamp(viewport.current.clientWidth / natural))
+  }
+
+  const branch = (entry: OrgNode): React.ReactNode => {
+    const { node, children } = entry
+    const done = model.closed(node.status)
+    const collapsed = toggled[node.key] ?? done
+    return (
+      <li key={node.key}>
+        <OrgBox entry={entry} done={done} collapsed={collapsed} now={now}
+          onToggle={() => setToggled((t) => ({ ...t, [node.key]: !collapsed }))} />
+        {!collapsed && children.length > 0 && <ul className="org-stack">{children.map(branch)}</ul>}
+      </li>
+    )
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-end gap-1">
+        <Button variant="outline" size="sm" aria-label="Zoom out" onClick={() => setZoom(clamp(zoom - 0.1))}>−</Button>
+        <Button variant="ghost" size="sm" title="Back to full size" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</Button>
+        <Button variant="outline" size="sm" aria-label="Zoom in" onClick={() => setZoom(clamp(zoom + 0.1))}>+</Button>
+        <Button variant="outline" size="sm" onClick={fit}>Fit width</Button>
+      </div>
+      <div ref={viewport} className="overflow-auto pb-3">
+        {/* w-max with auto margins: centred when it fits, scrolls from the left edge when it does not. */}
+        <div ref={canvas} className="org-chart mx-auto w-max text-center" style={{ zoom }}>
+          <NodeAnchor nodeKey={root.key}
+            className="inline-block w-64 rounded-md border-2 border-violet-500 bg-violet-50 px-3 py-2 text-xs shadow-sm hover:ring-2 hover:ring-ring dark:bg-violet-950/50">
+            <div className="text-muted-foreground">Orchestrator</div>
+            <div className="truncate text-sm font-semibold">{prop(root, 'orchestrator') ?? 'not recorded'}</div>
+            <div className="mt-1 flex items-center justify-center gap-2">
+              <span className="truncate">{root.title}</span><StatusBadge status={root.status} />
+            </div>
+          </NodeAnchor>
+          {branches.length === 0 && <p className="pt-3 text-sm text-muted-foreground">No work planned yet.</p>}
+          {branches.length > 0 && (spread
+            ? <ul className="org-spread text-left">{branches.map(branch)}</ul>
+            : <div><ul className="org-stack org-root-stack">{branches.map(branch)}</ul></div>)}
+        </div>
+      </div>
+    </div>
+  )
+}

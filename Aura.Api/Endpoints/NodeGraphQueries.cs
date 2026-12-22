@@ -23,8 +23,8 @@ public static class NodeGraphQueries
 {
     public const string LinksType = "links";
 
-    // An ancestor chain stops at (and includes) the first node of one of these types.
-    static readonly HashSet<string> ScopeTypes = new(StringComparer.OrdinalIgnoreCase) { "workstream", "project" };
+    // An ancestor chain stops at (and includes) the nearest node of the first of these groups that it contains.
+    static readonly string[][] ScopeTypes = [["agentic-workstream"], ["workstream", "project"]];
 
     /// <summary>The relations of each node in both directions, ordered by type then rank.</summary>
     public static async Task<Dictionary<int, NodeEdges>> EdgesAsync(AuraDbContext db, IReadOnlyCollection<int> ids)
@@ -63,8 +63,8 @@ public static class NodeGraphQueries
     }
 
     /// <summary>
-    /// For each node, the ids of its parent, grandparent, ... up to and including the nearest workstream or project
-    /// (or the top of the tree when there is none), plus those nodes.
+    /// For each node, the ids of its parent, grandparent, ... up to and including the nearest agentic workstream, or
+    /// failing that the nearest workstream or project (or the top of the tree when there is none), plus those nodes.
     /// </summary>
     public static async Task<(Dictionary<int, List<int>> Chains, Dictionary<int, (string Key, string Type, string Title, string? Status)> Nodes)>
         AncestorsAsync(AuraDbContext db, IReadOnlyCollection<int> ids)
@@ -88,7 +88,9 @@ public static class NodeGraphQueries
 
         foreach (var chain in chains.Values)
         {
-            var scope = chain.FindIndex(id => ScopeTypes.Contains(nodes[id].Type));
+            var scope = ScopeTypes
+                .Select(types => chain.FindIndex(id => types.Contains(nodes[id].Type, StringComparer.OrdinalIgnoreCase)))
+                .FirstOrDefault(i => i >= 0, -1);
             if (scope >= 0) chain.RemoveRange(scope + 1, chain.Count - scope - 1);
         }
         return (chains, nodes);

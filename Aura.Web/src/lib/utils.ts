@@ -24,7 +24,3 @@ export function fmtDateLong(iso: string): string {
     hour: '2-digit', minute: '2-digit',
   })
 }
-
-export function nodeHref(key: string): string {
-  return `/nodes/${encodeURIComponent(key)}`
-}

@@ -1,16 +1,17 @@
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { listRunningAgents } from '../api/nodes'
+import { NodeAnchor } from '@/components/NodeAnchor'
 import { NodeLink, TypeBadge } from '@/components/NodeBits'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { AGENT_TYPE, isQuiet, POLL_IDLE_MS, POLL_RUNNING_MS, prop, QUIET_LABEL, runTime } from '@/lib/agents'
 import { fmtDuration, useNow } from '@/lib/time'
-import { cn, nodeHref } from '@/lib/utils'
-import { hasWorkView, workHref } from '@/lib/work'
+import { cn } from '@/lib/utils'
+import { hasWorkView, workViewHref } from '@/lib/work'
 import type { AncestorRef, NodeFull } from '../types/nodes'
 
-/** The workstream or project an agent belongs under: the far end of its ancestor chain. */
+/** The (agentic) workstream or project an agent belongs under: the far end of its ancestor chain. */
 const scopeOf = (agent: NodeFull): AncestorRef | undefined => agent.ancestors?.[agent.ancestors.length - 1]
 
 function byScope(agents: NodeFull[]): { scope?: AncestorRef; agents: NodeFull[] }[] {
@@ -32,7 +33,7 @@ function AgentRow({ agent, now }: { agent: NodeFull; now: number }) {
   return (
     <TableRow className={cn(quiet && 'bg-amber-100 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-950/50')}>
       <TableCell className="align-top">
-        <Link to={nodeHref(agent.key)} className="font-medium hover:underline" title={agent.title}>{prop(agent, 'role') ?? agent.title}</Link>
+        <NodeAnchor nodeKey={agent.key} className="font-medium hover:underline" title={agent.title}>{prop(agent, 'role') ?? agent.title}</NodeAnchor>
         <div className="font-mono text-xs text-muted-foreground">{agent.key}</div>
       </TableCell>
       <TableCell className="align-top whitespace-nowrap">{prop(agent, 'model') ?? '—'}</TableCell>
@@ -71,7 +72,9 @@ export function Agents() {
           <CardHeader className="flex-row items-center gap-2 space-y-0 pb-2">
             <CardTitle className="text-sm">
               {!scope ? 'Not under any work item'
-                : <Link to={hasWorkView(scope.type) ? workHref(scope.key) : nodeHref(scope.key)} className="hover:underline">{scope.title}</Link>}
+                : hasWorkView(scope.type)
+                  ? <Link to={workViewHref(scope)} className="hover:underline">{scope.title}</Link>
+                  : <NodeAnchor nodeKey={scope.key} className="hover:underline">{scope.title}</NodeAnchor>}
             </CardTitle>
             {scope && <TypeBadge type={scope.type} />}
           </CardHeader>

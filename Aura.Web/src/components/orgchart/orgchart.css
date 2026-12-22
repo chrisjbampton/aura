@@ -1,0 +1,90 @@
+/* Connector lines for the org chart. The line colour follows the theme's border. */
+.org-chart {
+  --org-line: hsl(var(--muted-foreground) / 0.45);
+  --org-gap: 1.25rem;
+}
+
+.org-chart ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Top level: side by side, joined by a bar under the root. */
+.org-chart .org-spread {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  position: relative;
+  padding-top: var(--org-gap);
+}
+
+.org-spread::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: var(--org-gap);
+  border-left: 1px solid var(--org-line);
+}
+
+.org-spread > li {
+  position: relative;
+  padding: var(--org-gap) 0.75rem 0;
+}
+
+.org-spread > li::before,
+.org-spread > li::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: var(--org-gap);
+  border-top: 1px solid var(--org-line);
+}
+
+.org-spread > li::before { right: 50%; }
+.org-spread > li::after { left: 50%; border-left: 1px solid var(--org-line); }
+.org-spread > li:first-child::before,
+.org-spread > li:last-child::after { border-top: 0; }
+.org-spread > li:only-child::before { border-top: 0; }
+
+/* Deeper levels: stacked, each joined by an elbow to a line running down from the parent. */
+.org-chart .org-stack {
+  margin-left: 1.25rem;
+}
+
+.org-stack > li {
+  position: relative;
+  padding: 0.5rem 0 0 1.25rem;
+}
+
+.org-stack > li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-left: 1px solid var(--org-line);
+}
+
+/* 0.5rem of spacing plus half a box's first two lines. */
+.org-stack > li::after {
+  content: '';
+  position: absolute;
+  top: 2rem;
+  left: 0;
+  width: 1.25rem;
+  border-top: 1px solid var(--org-line);
+}
+
+.org-stack > li:last-child::before {
+  bottom: auto;
+  height: 2rem;
+}
+
+/* The root's own stack hangs from its middle. */
+.org-chart .org-root-stack {
+  display: inline-block;
+  text-align: left;
+}

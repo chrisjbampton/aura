@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Ban, ChevronDown, ChevronRight, CornerDownRight, ExternalLink, Link2, Network, type LucideIcon } from 'lucide-react'
 import { listEdges, listNodes, listVocab, moveNode } from '../api/nodes'
@@ -7,7 +6,8 @@ import type { NodeSummary } from '../types/nodes'
 import { StatusBadge, TypeBadge, statusRowColor, typeRowColor } from '@/components/NodeBits'
 import { EditEdgeDialog, type EdgeRef } from '@/components/EditEdgeDialog'
 import { useNodeContextMenu } from '@/components/NodeContextMenu'
-import { cn, nodeHref } from '@/lib/utils'
+import { NodeAnchor } from '@/components/NodeAnchor'
+import { cn } from '@/lib/utils'
 
 type Linked = { node: NodeSummary; types: string[] }
 // children = real 'parent' children (draggable); linked = nodes this one points at via any other relation, shown as leaves.
@@ -154,9 +154,9 @@ export function Hierarchy() {
         <span className="w-4" />
         <span className="flex gap-0.5">{l.types.map((t) => <RelIcon key={t} type={t} onClick={() => setEditEdge({ from: ownerKey, type: t, to: l.node.key })} />)}</span>
         <TypeBadge type={l.node.type} />
-        <Link to={nodeHref(l.node.key)} className={cn('flex-1 min-w-0 truncate hover:underline', l.node.snoozed && 'opacity-60')}>
+        <NodeAnchor nodeKey={l.node.key} className={cn('flex-1 min-w-0 truncate hover:underline', l.node.snoozed && 'opacity-60')}>
           <span className="font-mono text-xs text-muted-foreground mr-2">{l.node.key}</span>{l.node.title}
-        </Link>
+        </NodeAnchor>
         <StatusBadge status={l.node.status} />
       </div>
     )
@@ -199,9 +199,9 @@ export function Hierarchy() {
           </button>
           {rel && parentKey && <RelIcon type={rel} onClick={() => setEditEdge({ from: t.node.key, type: rel, to: parentKey })} />}
           <TypeBadge type={t.node.type} />
-          <Link to={nodeHref(t.node.key)} className={cn('flex-1 min-w-0 truncate hover:underline', t.node.snoozed && 'opacity-60')}>
+          <NodeAnchor nodeKey={t.node.key} className={cn('flex-1 min-w-0 truncate hover:underline', t.node.snoozed && 'opacity-60')}>
             <span className="font-mono text-xs text-muted-foreground mr-2">{t.node.key}</span>{t.node.title}
-          </Link>
+          </NodeAnchor>
           {childCount > 0 && !open && <span className="text-xs text-muted-foreground">{childCount}</span>}
           <StatusBadge status={t.node.status} />
         </div>

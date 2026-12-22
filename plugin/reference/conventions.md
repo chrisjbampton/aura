@@ -67,9 +67,13 @@ A status change is logged as an event automatically; `note` adds context to it.
 
 ## Agents and artifacts
 
-The web UI's **Agents** page and a workstream's **work view** are drawn from these conventions.
+The web UI's **Agentic work** and **Agents** pages are drawn from these conventions.
 
-- Work is `workstream` → `epic` → `story` / `task` / `art` through `parent` (`art` is one asset to generate, under the
+- A run of the agentic process is a node of type `agentic-workstream`: one scope, with its work, gates and agents under
+  it. It works like a `workstream`, and keeps such runs apart from ordinary ones. The orchestrator sets
+  `properties.orchestrator` (who is running it) and `properties.scopeSince` (when this scope began).
+
+- Work is `agentic-workstream` (or `workstream`) → `epic` → `story` / `task` / `art` through `parent` (`art` is one asset to generate, under the
   work item that needs it); dependencies are `blocked-by`. Tag a task `gate` when
   it needs a person's approval or a test run before what follows.
 - Work an agent suggests outside its own task is created with status `Proposed` and waits for triage. Set

@@ -1,8 +1,7 @@
-import { Link } from 'react-router-dom'
 import { NodeLink, StatusBadge } from '@/components/NodeBits'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { prop } from '@/lib/agents'
-import { nodeHref } from '@/lib/utils'
+import { NodeAnchor } from '@/components/NodeAnchor'
 import { blockedItems, proposedItems, readyNext, type WorkModel } from '@/lib/workstream'
 
 /** What can start next, what cannot yet and why, and what has only been suggested. */
@@ -29,7 +28,7 @@ export function Upcoming({ model }: { model: WorkModel }) {
                 {blockers.length > 0 ? 'blocked by' : prop(node, 'blockedReason') ?? 'marked Blocked'}
                 {blockers.map((b) => (
                   <span key={b.key} className="flex items-center gap-1">
-                    <Link to={nodeHref(b.key)} title={b.title} className="font-mono hover:underline">{b.key}</Link>
+                    <NodeAnchor nodeKey={b.key} title={b.title} className="font-mono hover:underline">{b.key}</NodeAnchor>
                     <StatusBadge status={b.status} />
                   </span>
                 ))}
@@ -44,7 +43,7 @@ export function Upcoming({ model }: { model: WorkModel }) {
               <div key={node.key} className="text-sm">
                 <div className="truncate"><NodeLink node={node} /></div>
                 <div className="truncate pl-3 text-xs text-muted-foreground">
-                  {parent && <>under <Link to={nodeHref(parent.key)} title={parent.title} className="font-mono hover:underline">{parent.key}</Link></>}
+                  {parent && <>under <NodeAnchor nodeKey={parent.key} title={parent.title} className="font-mono hover:underline">{parent.key}</NodeAnchor></>}
                   {proposedBy && ` · proposed by ${proposedBy}`}
                 </div>
               </div>

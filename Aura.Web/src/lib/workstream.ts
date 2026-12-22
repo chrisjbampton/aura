@@ -76,8 +76,8 @@ export function statusCounts(items: WorkItem[]): [string, number][] {
   return [...counts].sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
 }
 
-const isProposed = (node: TreeNode) => statusIs(node, 'proposed')
-const isGate = (node: TreeNode) => (node.tags ?? '').toLowerCase().split(',').includes('gate')
+export const isProposed = (node: TreeNode) => statusIs(node, 'proposed')
+export const isGate = (node: TreeNode) => (node.tags ?? '').toLowerCase().split(',').includes('gate')
 const statusIs = (node: TreeNode, ...names: string[]) => names.includes((node.status ?? '').toLowerCase())
 
 export interface Attention {

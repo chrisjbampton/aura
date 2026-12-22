@@ -69,7 +69,8 @@ public static class VocabEndpoints
 
         foreach (var (v, d) in new[]
         {
-            ("workstream", "A thread of work you track end to end"), ("epic", "A large body of work made of stories"),
+            ("workstream", "A thread of work you track end to end"),
+            ("agentic-workstream", "A workstream run by an AI orchestrator: one scope of the agentic process; its work, gates and agents sit under it"), ("epic", "A large body of work made of stories"),
             ("story", "A user-facing piece of work"), ("task", "A unit of work"),
             ("art", "An art request: one asset to generate, under the work that needs it"), ("defect", "A defect to investigate and fix"),
             ("bug-fix", "A bug to fix"), ("investigation", "Open-ended investigation"), ("pr-review", "A PR to review"),

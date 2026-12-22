@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { ExternalLink, FileText, ImageOff } from 'lucide-react'
 import { previewUrl } from '@/api/preview'
 import { ArtifactPreviewDialog, type Preview } from '@/components/ArtifactPreviewDialog'
 import { classifyTarget, groupByKind, type Artifact } from '@/lib/artifacts'
-import { nodeHref } from '@/lib/utils'
+import { NodeAnchor } from '@/components/NodeAnchor'
 
 function Thumbnail({ path, title }: { path: string; title: string }) {
   const [failed, setFailed] = useState(false)
@@ -48,8 +47,8 @@ function ArtifactRow({ artifact, showSources, onPreview }: {
           {artifact.target ? shortTarget(artifact.target) : 'no target'}
         </div>
         <div className="flex flex-wrap gap-2 font-mono text-xs text-muted-foreground">
-          {showSources && artifact.sources.map((s) => <Link key={s} to={nodeHref(s)} className="hover:underline">{s}</Link>)}
-          <Link to={nodeHref(artifact.key)} className="hover:underline" title="The reference node">{artifact.key}</Link>
+          {showSources && artifact.sources.map((s) => <NodeAnchor key={s} nodeKey={s} className="hover:underline">{s}</NodeAnchor>)}
+          <NodeAnchor nodeKey={artifact.key} className="hover:underline" title="The reference node">{artifact.key}</NodeAnchor>
         </div>
       </div>
     </div>

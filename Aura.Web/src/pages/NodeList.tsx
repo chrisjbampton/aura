@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createNode, getCounts, listNodes, listVocab } from '../api/nodes'
 import { Button } from '@/components/ui/button'
@@ -7,11 +7,13 @@ import { Input } from '@/components/ui/input'
 import { Combobox } from '@/components/ui/combobox'
 import { StatusBadge, TypeBadge, Warnings } from '@/components/NodeBits'
 import { useNodeContextMenu } from '@/components/NodeContextMenu'
-import { fmtDate, nodeHref } from '@/lib/utils'
+import { NodeAnchor } from '@/components/NodeAnchor'
+import { useNodeModal } from '@/lib/nodeModal'
+import { fmtDate } from '@/lib/utils'
 
 export function NodeList() {
   const [params, setParams] = useSearchParams()
-  const nav = useNavigate()
+  const { open: openNode } = useNodeModal()
   const qc = useQueryClient()
   const ctx = useNodeContextMenu()
   const type = params.get('type') ?? ''
@@ -45,7 +47,7 @@ export function NodeList() {
     onSuccess: (r) => {
       qc.invalidateQueries()
       if (r.warnings?.length) setWarnings(r.warnings)
-      else nav(nodeHref(r.key))
+      else openNode(r.key)
     },
   })
 
@@ -97,9 +99,9 @@ export function NodeList() {
             <div key={n.id} onContextMenu={ctx.onContextMenu(n)} className="flex items-center gap-3 px-3 py-2 border-b border-border last:border-0 text-sm">
               <span className="w-6 text-xs text-muted-foreground">{n.priority ? `P${n.priority}` : ''}</span>
               <TypeBadge type={n.type} />
-              <Link to={nodeHref(n.key)} className="flex-1 min-w-0 truncate hover:underline">
+              <NodeAnchor nodeKey={n.key} className="flex-1 min-w-0 truncate hover:underline">
                 <span className="font-mono text-xs text-muted-foreground mr-2">{n.key}</span>{n.title}
-              </Link>
+              </NodeAnchor>
               {n.snoozed && <span className="text-xs text-purple-700 dark:text-purple-300">snoozed</span>}
               {n.tags && <span className="text-xs text-muted-foreground hidden md:inline">{n.tags}</span>}
               <StatusBadge status={n.status} />
