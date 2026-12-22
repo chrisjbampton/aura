@@ -72,6 +72,30 @@ for body in "$body_s" "$body_w" "$body_g"; do send POST /api/nodes "$body" >/dev
 check "agent scope is the agentic workstream" "\"key\":\"$run-R\",\"type\":\"agentic-workstream\"" "$(get "/api/nodes?type=agent&status=InProgress&ancestors=true")"
 for k in G W R; do send DELETE "/api/nodes/$run-$k" >/dev/null; done
 
+# Effective context: each ancestor's, broadest first, then the node's own; nodes without one are skipped.
+make() { send POST /api/nodes "$1" >/dev/null; }
+make "$(printf '{"type":"project","title":"top","key":"%s-X1","properties":{"context":"ctx-top"}}' "$run")"
+make "$(printf '{"type":"epic","title":"silent","key":"%s-X2","parentKey":"%s-X1"}' "$run" "$run")"
+make "$(printf '{"type":"story","title":"mid","key":"%s-X3","parentKey":"%s-X2","properties":{"context":"ctx-mid"}}' "$run" "$run")"
+make "$(printf '{"type":"task","title":"leaf","key":"%s-X4","parentKey":"%s-X3","properties":{"context":"ctx-own"}}' "$run" "$run")"
+context=$(get "/api/nodes/$run-X4/context")
+document="## Context from project $run-X1: top\n\nctx-top\n\n## Context from story $run-X3: mid\n\nctx-mid\n\n## Context from task $run-X4: leaf\n\nctx-own"
+check "context is inherited in order and labelled" "\"markdown\":\"$document\"" "$context"
+size=$(printf '%b' "$document" | wc -c | tr -d ' ')
+check "context size"            "\"totalChars\":$size"      "$context"
+check "context of unknown node" 'not found'                  "$(get /api/nodes/$run-NOPE/context)"
+send POST /api/nodes/$run-X3/events "$(printf '{"text":"from the leaf","author":"%s-x4"}' "$run")" >/dev/null
+check "authored events, on any node" "\"nodeKey\":\"$run-X3\"" "$(get /api/nodes/$run-X4/authored)"
+# The MCP tool, when told where the built server is: MCP_DLL=path/to/Aura.Mcp.dll tests/smoke.sh ...
+if [ -n "${MCP_DLL:-}" ]; then
+    reply=$( { printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}' \
+                 '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+                 "$(printf '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_context","arguments":{"key":"%s-X4"}}}' "$run")"
+               sleep 6; } | dotnet "$MCP_DLL" --url "$base" 2>/dev/null )
+    check "mcp get_context returns the document" "$document" "$reply"
+fi
+for k in X4 X3 X2 X1; do send DELETE "/api/nodes/$run-$k" >/dev/null; done
+
 # Document preview: only files under an allowed root are served.
 tmp=$(mktemp -d); mkdir "$tmp/allowed" "$tmp/outside"
 printf '# Preview me\n' > "$tmp/allowed/note.md"; printf 'secret\n' > "$tmp/outside/secret.md"

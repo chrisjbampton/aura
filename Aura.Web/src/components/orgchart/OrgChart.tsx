@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { NodeAnchor } from '@/components/NodeAnchor'
 import { StatusBadge } from '@/components/NodeBits'
+import { ContextMarker } from '@/components/orgchart/ContextMarker'
 import { OrgBox } from '@/components/orgchart/OrgBox'
 import { Button } from '@/components/ui/button'
 import { prop } from '@/lib/agents'
@@ -58,7 +59,7 @@ export function OrgChart({ model }: { model: WorkModel }) {
         <div ref={canvas} className="org-chart mx-auto w-max text-center" style={{ zoom }}>
           <NodeAnchor nodeKey={root.key}
             className="inline-block w-64 rounded-md border-2 border-violet-500 bg-violet-50 px-3 py-2 text-xs shadow-sm hover:ring-2 hover:ring-ring dark:bg-violet-950/50">
-            <div className="text-muted-foreground">Orchestrator</div>
+            <div className="flex items-center justify-center gap-1 text-muted-foreground">Orchestrator<ContextMarker node={root} /></div>
             <div className="truncate text-sm font-semibold">{prop(root, 'orchestrator') ?? 'not recorded'}</div>
             <div className="mt-1 flex items-center justify-center gap-2">
               <span className="truncate">{root.title}</span><StatusBadge status={root.status} />

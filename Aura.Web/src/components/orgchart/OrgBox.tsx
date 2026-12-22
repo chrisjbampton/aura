@@ -1,6 +1,7 @@
 import { Bot, ChevronDown, ChevronRight, Lock } from 'lucide-react'
 import { NodeAnchor } from '@/components/NodeAnchor'
 import { StatusBadge, TypeBadge, statusRowColor } from '@/components/NodeBits'
+import { ContextMarker } from '@/components/orgchart/ContextMarker'
 import { isQuiet, prop, QUIET_LABEL, runTime } from '@/lib/agents'
 import type { OrgNode } from '@/lib/orgchart'
 import { fmtDuration } from '@/lib/time'
@@ -20,6 +21,7 @@ function AgentBox({ entry, done, now }: { entry: OrgNode; done: boolean; now: nu
       <div className="flex items-center gap-1 font-medium">
         <Bot size={13} className="shrink-0" />
         <span className="truncate">{prop(node, 'role') ?? node.title}</span>
+        <ContextMarker node={node} />
       </div>
       {prop(node, 'role') && <div className="truncate">{node.title}</div>}
       <div className="truncate text-muted-foreground">
@@ -40,6 +42,7 @@ function WorkBox({ entry }: { entry: OrgNode }) {
       <div className="flex items-center gap-1">
         <TypeBadge type={node.type} />
         {gate && <span className="flex items-center gap-0.5 font-semibold text-orange-700 dark:text-orange-300"><Lock size={11} />gate</span>}
+        <ContextMarker node={node} />
         <span className="ml-auto"><StatusBadge status={node.status} /></span>
       </div>
       <div className="mt-1 line-clamp-2 font-medium">{node.title}</div>

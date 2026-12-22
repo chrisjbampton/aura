@@ -81,6 +81,10 @@ The web UI's **Agentic work** and **Agents** pages are drawn from these conventi
 - Each running AI agent is a node of type `agent` whose **parent is the work item it is working on** (a helper's parent is
   the agent that started it). Properties, all optional strings: `role`, `model`, `agentId`, `worktree`, `branch`,
   `startedAt`, `endedAt`, `result`. Status `InProgress` while running, then `Done` or `Failed`.
+- **Context** is guidance for whoever works a node: `properties.context`, a markdown string, on any node. What an agent
+  is handed is the context of every node above its work item, broadest first, then the item's own (`get_context(key)`).
+  Only the person and the orchestrator write it; **agents read it and never write it**, at the start and again at each
+  milestone. Keep it short (the web UI warns past about 4,000 characters) and point to documents for detail.
 - An agent comments on its **work item** with `add_event(..., author=<agent node key>)`. Comment at least every 20 minutes:
   the Agents page flags an agent that has been quiet longer.
 - Something an agent produced is an artifact: `add_link(key, type="doc" or "link", title, url, kind=…)`, where `url` is an

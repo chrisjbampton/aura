@@ -20,6 +20,8 @@ public static class NodeEndpoints
         g.MapPut("/{keyOrId}", UpdateNode);
         g.MapDelete("/{keyOrId}", DeleteNode);
         g.MapGet("/{keyOrId}/tree", NodeTreeEndpoint.GetTree);
+        g.MapGet("/{keyOrId}/context", ContextEndpoint.GetContext);
+        g.MapGet("/{keyOrId}/authored", AuthoredEventsEndpoint.GetAuthored);
         g.MapPost("/{keyOrId}/events", AddEvent);
         g.MapPost("/{keyOrId}/links", AddLink);
     }

@@ -54,6 +54,17 @@ public static class NodeTools
         [Description("Max events to return (default 20).")] int? eventLimit = null)
         => Get(http, $"/api/nodes/{Uri.EscapeDataString(key)}" + Query(("eventLimit", eventLimit?.ToString())));
 
+    [McpServerTool(Name = "get_context"), Description("Get the context to work a node by, as one markdown document: the guidance on each node above it, broadest first, then its own, each under a heading naming its source. Agents read it at the start and again at each milestone, and never write it.")]
+    public static async Task<string> GetContext(
+        HttpClient http,
+        [Description("Node key (e.g. PLAT-250, N-42) or numeric id.")] string key)
+    {
+        var result = await Get(http, $"/api/nodes/{Uri.EscapeDataString(key)}/context");
+        if (!result.TryGetProperty("markdown", out var markdown)) return result.GetRawText();
+        var document = markdown.GetString()!;
+        return document.Length > 0 ? document : $"No context is set on {key} or anything above it.";
+    }
+
     [McpServerTool(Name = "create_node"), Description("Create a node. Idempotent: if the key, or the sourceType+sourceId pair, already exists the existing node is returned untouched (existing=true). Unknown type/status values are saved with a warning — see list_vocab.")]
     public static async Task<JsonElement> CreateNode(
         HttpClient http,

@@ -14,7 +14,10 @@ import { Markdown } from '@/components/Markdown'
 import { StatusBadge, TypeBadge, Warnings } from '@/components/NodeBits'
 import { useDonePrompt } from '@/components/DescendantsDialog'
 import { ArtifactList } from '@/components/ArtifactList'
-import { hasRunningAgent, POLL_IDLE_MS, POLL_RUNNING_MS } from '@/lib/agents'
+import { AGENT_TYPE, hasRunningAgent, POLL_IDLE_MS, POLL_RUNNING_MS } from '@/lib/agents'
+import { AuthoredCommentsCard } from '@/components/node/AuthoredCommentsCard'
+import { ContextCard } from '@/components/node/ContextCard'
+import { CONTEXT_PROPERTY, ownContext, withoutContext } from '@/lib/context'
 import { collectArtifacts } from '@/lib/artifacts'
 import { useDraft } from '@/lib/useDraft'
 import { hasWorkView, workViewHref } from '@/lib/work'
@@ -56,16 +59,15 @@ function EdgeList({ title, edges, onRemove }: { title: string; edges: EdgePeer[]
   )
 }
 
+const pollMsFor = (d?: Detail) => d && hasRunningAgent(d.node, d.edges.in) ? POLL_RUNNING_MS : POLL_IDLE_MS
+
 /** Everything about one node, editable. Shown as a page and in the node modal. */
 export function NodeDetailView({ nodeKey: key, onDeleted }: { nodeKey: string; onDeleted: () => void }) {
   const qc = useQueryClient()
   const { data, isLoading, error: loadError } = useQuery({
     queryKey: ['node', key],
     queryFn: () => getNode(key),
-    refetchInterval: (query) => {
-      const d = query.state.data
-      return d && hasRunningAgent(d.node, d.edges.in) ? POLL_RUNNING_MS : POLL_IDLE_MS
-    },
+    refetchInterval: (query) => pollMsFor(query.state.data),
   })
   const { data: vocab } = useQuery({ queryKey: ['vocab'], queryFn: listVocab, staleTime: 5 * 60_000 })
   const [warnings, setWarnings] = useState<string[]>()
@@ -95,7 +97,9 @@ function Editor({ data, vocab, onChanged, onDeleted, warnings, setWarnings, erro
   const tags = useDraft(node.tags ?? '')
   const body = useDraft(node.body ?? '')
   const [editBody, setEditBody] = useState(false)
-  const props = useDraft(JSON.stringify(node.properties ?? {}, null, 2))
+  const props = useDraft(JSON.stringify(withoutContext(node.properties), null, 2))
+  const context = useDraft(ownContext(node))
+  const pollMs = pollMsFor(data)
   const [propsError, setPropsError] = useState<string>()
   const [note, setNote] = useState('')
   const [relType, setRelType] = useState('')
@@ -127,7 +131,7 @@ function Editor({ data, vocab, onChanged, onDeleted, warnings, setWarnings, erro
 
   const details = [title, status, priority, tags]
   const detailsDirty = details.some((d) => d.dirty)
-  const overtaken = Object.entries({ title, status, priority, tags, body, properties: props })
+  const overtaken = Object.entries({ title, status, priority, tags, body, context, properties: props })
     .filter(([, d]) => d.overtaken).map(([name]) => name)
 
   const saveDetails = () => {
@@ -143,13 +147,20 @@ function Editor({ data, vocab, onChanged, onDeleted, warnings, setWarnings, erro
 
   const saveBody = () => update({ body: body.value }, () => { body.saved(body.value); setEditBody(false) })
 
+  const saveContext = (done: () => void) => update(
+    { properties: { [CONTEXT_PROPERTY]: context.value.trim() ? context.value : null } },
+    () => { context.saved(context.value); done() },
+  )
+
   const saveProps = () => {
     let parsed: unknown
     try { parsed = JSON.parse(props.value || '{}') } catch (e) { setPropsError((e as Error).message); return }
     if (!isObj(parsed)) { setPropsError('Must be a JSON object'); return }
+    const base = JSON.parse(props.base) as Record<string, unknown>
+    if (CONTEXT_PROPERTY in parsed && !(CONTEXT_PROPERTY in base)) { setPropsError('Edit the context in the Context card'); return }
     setPropsError(undefined)
     // Against what the user started from, so that properties added meanwhile are not removed.
-    const patch = diffProps(JSON.parse(props.base) as Record<string, unknown>, parsed)
+    const patch = diffProps(base, parsed)
     if (Object.keys(patch).length) update({ properties: patch }, () => props.saved(props.value))
     else props.discard()
   }
@@ -173,7 +184,7 @@ function Editor({ data, vocab, onChanged, onDeleted, warnings, setWarnings, erro
       {overtaken.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-400 bg-amber-50 p-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
           Changed elsewhere while you were editing: {overtaken.join(', ')}. Saving replaces it.
-          <Button size="sm" variant="outline" className="ml-auto" onClick={() => [...details, body, props].forEach((d) => d.discard())}>Discard my edits</Button>
+          <Button size="sm" variant="outline" className="ml-auto" onClick={() => [...details, body, context, props].forEach((d) => d.discard())}>Discard my edits</Button>
         </div>
       )}
 
@@ -222,6 +233,8 @@ function Editor({ data, vocab, onChanged, onDeleted, warnings, setWarnings, erro
             </CardContent>
           </Card>
 
+          <ContextCard nodeKey={node.key} draft={context} saving={run.isPending} onSave={saveContext} pollMs={pollMs} />
+
           <Card>
             <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm">Properties (JSON)</CardTitle>
@@ -237,6 +250,8 @@ function Editor({ data, vocab, onChanged, onDeleted, warnings, setWarnings, erro
             <CardHeader className="pb-2"><CardTitle className="text-sm">Artifacts</CardTitle></CardHeader>
             <CardContent><ArtifactList artifacts={collectArtifacts([{ key: node.key, edges }])} /></CardContent>
           </Card>
+
+          {node.type === AGENT_TYPE && <AuthoredCommentsCard nodeKey={node.key} pollMs={pollMs} />}
 
           <Card>
             <CardHeader className="pb-2"><CardTitle className="text-sm">History ({data.eventCount})</CardTitle></CardHeader>

@@ -1,8 +1,7 @@
 import axios from 'axios'
 import { apiClient } from './client'
 import type {
-  Counts, ListParams, NodeDetail, NodeFull, NodeList, NodeTree, UpdateBody, Vocab, WriteResult,
-} from '../types/nodes'
+  Counts, ListParams, NodeDetail, NodeFull, NodeList, NodeTree, UpdateBody, Vocab, WriteResult, AuthoredEvent, EffectiveContext } from '../types/nodes'
 
 const AUTHOR = 'chris'
 
@@ -41,6 +40,22 @@ export async function getWorkTree(key: string): Promise<NodeTree> {
 export async function getNode(key: string): Promise<NodeDetail> {
   const { data } = await apiClient.get<NodeDetail>(`/api/nodes/${enc(key)}`, { params: { eventLimit: 100 } }).catch(fail)
   return data
+}
+
+/** A server older than this UI answers an unknown API path with the app's own page. */
+function expect<T>(data: T, ok: boolean): T {
+  if (!ok) throw new Error('The Aura server does not provide this yet: restart it on the current version.')
+  return data
+}
+
+export async function getContext(key: string): Promise<EffectiveContext> {
+  const { data } = await apiClient.get<EffectiveContext>(`/api/nodes/${enc(key)}/context`).catch(fail)
+  return expect(data, Array.isArray(data.sections))
+}
+
+export async function listAuthoredEvents(key: string): Promise<{ count: number; truncated?: boolean; events: AuthoredEvent[] }> {
+  const { data } = await apiClient.get<{ count: number; truncated?: boolean; events: AuthoredEvent[] }>(`/api/nodes/${enc(key)}/authored`).catch(fail)
+  return expect(data, Array.isArray(data.events))
 }
 
 export async function updateNode(key: string, body: UpdateBody): Promise<WriteResult> {

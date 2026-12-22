@@ -62,12 +62,8 @@ public static class NodeGraphQueries
         return latest.ToDictionary(e => e.NodeId, e => new EventSummary(e.Kind, e.Text, e.Author, e.At));
     }
 
-    /// <summary>
-    /// For each node, the ids of its parent, grandparent, ... up to and including the nearest agentic workstream, or
-    /// failing that the nearest workstream or project (or the top of the tree when there is none), plus those nodes.
-    /// </summary>
-    public static async Task<(Dictionary<int, List<int>> Chains, Dictionary<int, (string Key, string Type, string Title, string? Status)> Nodes)>
-        AncestorsAsync(AuraDbContext db, IReadOnlyCollection<int> ids)
+    /// <summary>For each node, the ids of its parent, grandparent, ... up to the top of the tree, nearest first.</summary>
+    public static async Task<Dictionary<int, List<int>>> ParentChainsAsync(AuraDbContext db, IReadOnlyCollection<int> ids)
     {
         var parentOf = await db.Edges.AsNoTracking().Where(e => e.Type == ParentType)
             .ToDictionaryAsync(e => e.FromId, e => e.ToId);
@@ -80,7 +76,17 @@ public static class NodeGraphQueries
             return chain;
         }
 
-        var chains = ids.ToDictionary(id => id, ChainOf);
+        return ids.ToDictionary(id => id, ChainOf);
+    }
+
+    /// <summary>
+    /// For each node, the ids of its parent, grandparent, ... up to and including the nearest agentic workstream, or
+    /// failing that the nearest workstream or project (or the top of the tree when there is none), plus those nodes.
+    /// </summary>
+    public static async Task<(Dictionary<int, List<int>> Chains, Dictionary<int, (string Key, string Type, string Title, string? Status)> Nodes)>
+        AncestorsAsync(AuraDbContext db, IReadOnlyCollection<int> ids)
+    {
+        var chains = await ParentChainsAsync(db, ids);
         var wanted = chains.Values.SelectMany(c => c).Distinct().ToList();
         var nodes = (await db.Nodes.AsNoTracking().Where(n => wanted.Contains(n.Id))
                 .Select(n => new { n.Id, n.Key, n.Type, n.Title, n.Status }).ToListAsync())

@@ -73,6 +73,30 @@ export interface NodeTree {
   children: TreeNode[]
 }
 
+export interface ContextSection {
+  key: string
+  type: string
+  title: string
+  context: string
+}
+
+/** /nodes/{key}/context: what an agent working the node is handed. */
+export interface EffectiveContext {
+  key: string
+  sections: ContextSection[]
+  markdown: string
+  totalChars: number
+}
+
+export interface AuthoredEvent {
+  id: number
+  kind: string
+  text: string
+  at: string
+  nodeKey: string
+  nodeTitle: string
+}
+
 export interface EdgePeer {
   type: string
   rank: number
