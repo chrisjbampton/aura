@@ -60,7 +60,7 @@ export function UsageCard({ nodeKey }: { nodeKey: string }) {
           <p className="text-xs text-muted-foreground">
             Costs are Claude Code’s client-side estimates, not billed amounts.
             {data.unattributed.requests > 0 &&
-              ` Not counted here: ${data.unattributed.requests} requests (${fmtCost(data.unattributed.costUsd)}) in Aura that no node claims.`}
+              ` Not counted here: ${data.unattributed.requests} requests (${fmtCost(data.unattributed.costUsd)}) made in the same period that no node claims.`}
           </p>
         )}
       </CardContent>

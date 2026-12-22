@@ -61,7 +61,14 @@ public static class UsageEndpoint
             .Where(x => x.Owner != null && ids.Contains(x.Owner.NodeId))
             .ToList();
 
-        return Results.Ok(UsageRollup.Build(root.Key, nodes, children, owned, await UnattributedAsync(db, attribution)));
+        // Unclaimed requests are only looked for while this work was going on: the table grows without end.
+        var closed = root.Status != null && (await ClosedStatusesAsync(db)).Contains(root.Status);
+        var began = NodeProperty.Time(ParseProperties(root.Properties), "scopeSince") ?? root.CreatedAt;
+        var since = nodes.Select(n => n.Start).Append(began).Min()!.Value;
+        var until = closed ? nodes.Select(n => n.End).Append(root.UpdatedAt).Max()!.Value : now;
+        var unattributed = await UnattributedAsync(db, attribution, since, until);
+
+        return Results.Ok(UsageRollup.Build(root.Key, nodes, children, owned, unattributed));
     }
 
     static bool IsAgent(string type) => string.Equals(type, AgentType, StringComparison.OrdinalIgnoreCase);
@@ -89,12 +96,13 @@ public static class UsageEndpoint
         CacheCreationTokens = r.CacheCreationTokens, DurationMs = r.DurationMs
     };
 
-    /// <summary>What no node anywhere claims: a sign that ids are not being recorded.</summary>
-    static async Task<UsageTotals> UnattributedAsync(AuraDbContext db, UsageAttribution attribution)
+    /// <summary>What no node anywhere claims, in a period: a sign that ids are not being recorded.</summary>
+    static async Task<UsageTotals> UnattributedAsync(AuraDbContext db, UsageAttribution attribution, DateTime since, DateTime until)
     {
         var agents = attribution.AgentIds.ToList();
         var sessions = attribution.SessionIds.ToList();
         var sums = await db.ApiRequests
+            .Where(r => r.At >= since && r.At <= until)
             .Where(r => (r.AgentId == null || !agents.Contains(r.AgentId)) && !sessions.Contains(r.SessionId))
             .GroupBy(_ => 1)
             .Select(g => new UsageTotals(g.Count(), g.Sum(r => r.CostUsd), g.Sum(r => r.InputTokens), g.Sum(r => r.OutputTokens),
