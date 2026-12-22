@@ -1,3 +1,4 @@
+// Responsibility: running `aura-mcp hook` without ever failing the tool call.
 using System.Text;
 using System.Text.Json;
 

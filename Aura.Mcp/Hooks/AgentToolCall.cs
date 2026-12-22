@@ -1,3 +1,4 @@
+// Responsibility: reading the Agent tool's hook JSON.
 using System.Text.Json;
 
 namespace Aura.Mcp.Hooks;

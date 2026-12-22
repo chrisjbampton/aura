@@ -1,3 +1,4 @@
+// Responsibility: finding the marker lines in an agent's brief.
 using System.Text.RegularExpressions;
 
 namespace Aura.Mcp.Hooks;

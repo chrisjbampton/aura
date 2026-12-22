@@ -1,3 +1,4 @@
+// Responsibility: applying planned node updates through the Aura API.
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -31,12 +32,14 @@ internal sealed class AgentHook(HttpClient http, Action<string> log)
     async Task<bool> IsOpenToStartAsync(string url, CancellationToken cancel)
     {
         var node = await http.GetFromJsonAsync<JsonElement>(url + "?eventLimit=0", cancel);
-        var status = node.GetProperty("node").GetProperty("status").GetString();
+        var detail = node.GetProperty("node");
+        var status = detail.GetProperty("status").GetString();
+        var tags = detail.TryGetProperty("tags", out var t) ? t.GetString() : null;
         var vocabulary = await http.GetFromJsonAsync<JsonElement>("api/vocab?kind=status", cancel);
         var closed = vocabulary.GetProperty("statuses").EnumerateArray()
             .Where(s => s.GetProperty("closed").GetBoolean())
             .Select(s => s.GetProperty("value").GetString()!)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return NodeUpdatePlanner.CanStart(status, closed);
+        return NodeUpdatePlanner.CanStart(status, tags, closed);
     }
 }
