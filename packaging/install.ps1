@@ -58,7 +58,8 @@ $market = Join-Path $env:USERPROFILE '.aura\marketplace'
 if (Test-Path $market) { Remove-Item $market -Recurse -Force }
 Copy-Item "$here\marketplace" $market -Recurse
 $mcpJson = @{ mcpServers = @{ aura = @{ command = $mcp; args = @() } } } | ConvertTo-Json -Depth 5
-Set-Content (Join-Path $market 'plugins\aura\.mcp.json') $mcpJson -Encoding UTF8
+# No BOM: Claude Code ignores the server if the file has one, and PowerShell 5.1's `-Encoding UTF8` adds it.
+[IO.File]::WriteAllText((Join-Path $market 'plugins\aura\.mcp.json'), $mcpJson)
 # Its hooks run the same executable.
 $hooksPath = Join-Path $market 'plugins\aura\hooks\hooks.json'
 $hooks = [IO.File]::ReadAllText($hooksPath).Replace('"command": "aura-mcp"', '"command": ' + (ConvertTo-Json $mcp))
