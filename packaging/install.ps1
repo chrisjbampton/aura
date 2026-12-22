@@ -59,6 +59,10 @@ if (Test-Path $market) { Remove-Item $market -Recurse -Force }
 Copy-Item "$here\marketplace" $market -Recurse
 $mcpJson = @{ mcpServers = @{ aura = @{ command = $mcp; args = @() } } } | ConvertTo-Json -Depth 5
 Set-Content (Join-Path $market 'plugins\aura\.mcp.json') $mcpJson -Encoding UTF8
+# Its hooks run the same executable.
+$hooksPath = Join-Path $market 'plugins\aura\hooks\hooks.json'
+$hooks = [IO.File]::ReadAllText($hooksPath).Replace('"command": "aura-mcp"', '"command": ' + (ConvertTo-Json $mcp))
+[IO.File]::WriteAllText($hooksPath, $hooks)
 
 Write-Host ""
 Write-Host "Aura is running at $url" -ForegroundColor Green

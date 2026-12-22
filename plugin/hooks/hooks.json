@@ -1,0 +1,17 @@
+{
+  "description": "Marks Aura work items and agent nodes when an agent is started (brief lines 'Aura work item: KEY', 'Aura agent node: KEY').",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Agent|Task",
+        "hooks": [{ "type": "command", "command": "aura-mcp", "args": ["hook"], "timeout": 10 }]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Agent|Task",
+        "hooks": [{ "type": "command", "command": "aura-mcp", "args": ["hook"], "timeout": 10 }]
+      }
+    ]
+  }
+}

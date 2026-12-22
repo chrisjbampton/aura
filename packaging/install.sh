@@ -74,10 +74,13 @@ UNIT
     systemctl --user enable --now aura.service
 fi
 
-# Claude Code plugin: skills plus the MCP server. Its .mcp.json must name the installed aura-mcp by absolute path.
+# Claude Code plugin: skills plus the MCP server. Its .mcp.json and hooks must name the installed aura-mcp by absolute path.
 market="$HOME/.aura/marketplace"
 rm -rf "$market"; cp -R "$here/marketplace" "$market"
 printf '{ "mcpServers": { "aura": { "command": "%s", "args": [] } } }\n' "$app/mcp/aura-mcp" > "$market/plugins/aura/.mcp.json"
+# Its hooks run the same executable.
+sed -i.bak "s#\"command\": \"aura-mcp\"#\"command\": \"$app/mcp/aura-mcp\"#g" "$market/plugins/aura/hooks/hooks.json"
+rm -f "$market/plugins/aura/hooks/hooks.json.bak"
 
 echo
 echo "Aura is running at $url"

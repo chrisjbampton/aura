@@ -96,6 +96,17 @@ The web UI's **Agentic work** and **Agents** pages are drawn from these conventi
 - Each running AI agent is a node of type `agent` whose **parent is the work item it is working on** (a helper's parent is
   the agent that started it). Properties, all optional strings: `role`, `model`, `agentId`, `worktree`, `branch`,
   `startedAt`, `endedAt`, `result`. Status `InProgress` while running, then `Done` or `Failed`.
+- **Brief marker lines.** Every brief for an agent has these two lines, each on a line of its own:
+
+  ```
+  Aura work item: <KEY>
+  Aura agent node: <KEY>
+  ```
+
+  The plugin's hooks read them when the Agent tool is called: both nodes are set `InProgress` (unless closed or already
+  `InProgress`), and the agent's id is written to the agent node's `agentId`. Create the agent node first. A foreground
+  agent's id arrives only when it finishes; a background agent's arrives at launch. If Aura is down the hooks do nothing
+  and say nothing (they log to `aura-hook.log` in the temp folder).
 - **Context** is guidance for whoever works a node: `properties.context`, a markdown string, on any node. What an agent
   is handed is the context of every node above its work item, broadest first, then the item's own (`get_context(key)`).
   **Where two levels disagree, the nearer one wins** (item over epic over scope).
