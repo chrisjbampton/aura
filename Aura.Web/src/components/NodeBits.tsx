@@ -41,9 +41,13 @@ export function statusRowColor(status: string | undefined, root: boolean): strin
   return STATUS_ROW_COLORS[(status ?? '').toLowerCase().replace(/[^a-z]/g, '')]?.[root ? 1 : 0]
 }
 
-export function StatusBadge({ status }: { status?: string }) {
+export function StatusBadge({ status, muted }: {
+  status?: string
+  /** Says the status without the colour that would draw the eye to it. */
+  muted?: boolean
+}) {
   if (!status) return <span className="text-xs text-muted-foreground">—</span>
-  const color = STATUS_COLORS[status.toLowerCase().replace(/[^a-z]/g, '')] ?? 'bg-secondary text-secondary-foreground'
+  const color = (muted ? undefined : STATUS_COLORS[status.toLowerCase().replace(/[^a-z]/g, '')]) ?? 'bg-secondary text-secondary-foreground'
   return <span className={cn('inline-block rounded px-2 py-0.5 text-xs font-medium whitespace-nowrap', color)}>{status}</span>
 }
 

@@ -6,11 +6,17 @@ import { isQuiet, isRunning, prop, QUIET_LABEL, runTime } from '@/lib/agents'
 import type { OrgNode } from '@/lib/orgchart'
 import { fmtDuration } from '@/lib/time'
 import { cn } from '@/lib/utils'
-import { isGate, type AnswerKind } from '@/lib/attention'
+import { isForUser, isGate, type AnswerKind } from '@/lib/attention'
 import { isProposed } from '@/lib/workstream'
 import { AnswerDialog } from '@/components/answer/AnswerDialog'
 
 const BOX = 'block w-56 rounded-md border bg-card px-3 py-2 text-left text-xs shadow-sm hover:ring-2 hover:ring-ring'
+
+/** Orange says "yours": a wait on anyone else is left uncoloured. */
+const agentsWait = (node: OrgNode['node']) =>
+  !isForUser(node) && ['waiting', 'escalated'].includes(node.status?.toLowerCase() ?? '')
+
+const tint = (node: OrgNode['node']) => (agentsWait(node) ? undefined : statusRowColor(node.status, false))
 
 function AgentBox({ entry, done, now }: { entry: OrgNode; done: boolean; now: number }) {
   const { node } = entry
@@ -18,7 +24,7 @@ function AgentBox({ entry, done, now }: { entry: OrgNode; done: boolean; now: nu
   const ran = runTime(node, now)
   return (
     <NodeAnchor nodeKey={node.key} title={node.title}
-      className={cn(BOX, 'rounded-2xl', statusRowColor(node.status, false), isRunning(node) && 'agent-running',
+      className={cn(BOX, 'rounded-2xl', tint(node), isRunning(node) && 'agent-running',
         quiet && 'border-2 border-amber-500 bg-amber-100 dark:bg-amber-950/60', done && 'opacity-60')}>
       <div className="flex items-center gap-1 font-medium">
         <Bot size={13} className="shrink-0" />
@@ -39,13 +45,18 @@ function WorkBox({ entry, dimmed }: { entry: OrgNode; dimmed?: boolean }) {
   const gate = isGate(node)
   return (
     <NodeAnchor nodeKey={node.key} title={node.title}
-      className={cn(BOX, statusRowColor(node.status, false), dimmed && 'opacity-60',
-        gate && 'border-2 border-orange-500', isProposed(node) && 'border-2 border-dashed border-purple-400')}>
+      className={cn(BOX, tint(node), dimmed && 'opacity-60',
+        gate && (isForUser(node) ? 'border-2 border-orange-500' : 'border-2 border-muted-foreground/40'), isProposed(node) && 'border-2 border-dashed border-purple-400')}>
       <div className="flex items-center gap-1">
         <TypeBadge type={node.type} />
-        {gate && <span className="flex items-center gap-0.5 font-semibold text-orange-700 dark:text-orange-300"><Lock size={11} />gate</span>}
+        {gate && (
+          <span className={cn('flex items-center gap-0.5',
+            isForUser(node) ? 'font-semibold text-orange-700 dark:text-orange-300' : 'text-muted-foreground')}>
+            <Lock size={11} />gate
+          </span>
+        )}
         <ContextMarker node={node} />
-        <span className="ml-auto"><StatusBadge status={node.status} /></span>
+        <span className="ml-auto"><StatusBadge status={node.status} muted={agentsWait(node)} /></span>
       </div>
       <div className="mt-1 line-clamp-2 font-medium">{node.title}</div>
       <div className="font-mono text-muted-foreground">{node.key}</div>

@@ -17,6 +17,12 @@ describe('waiting on you', () => {
     expect(chart).not.toMatch(/>(Review|Answer|Approve)</)
   })
 
+  it('keeps orange for what is the person\'s', () => {
+    expect(markup(<OrgChart model={waiting('gate')} />)).not.toContain('orange')
+    expect(markup(<OrgChart model={waiting('gate', 'Escalated')} />)).not.toContain('orange')
+    expect(markup(<OrgChart model={waiting('gate,user')} />)).toContain('border-orange-500')
+  })
+
   it('offers approval of a gate tagged user, whatever the case of the tag', () => {
     const run = waiting('gate, User')
     expect(waitingOnYou(run).map((a) => a.kind)).toEqual(['gate'])
