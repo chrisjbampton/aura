@@ -59,7 +59,7 @@ close them too; if yes, repeat with `cascadeDescendants=true`.
 | Finish | `update_node(key, status="Done", note=<summary>)` |
 | Fail | `update_node(key, status="Failed", note=<reason>)` |
 | Block | `update_node(key, status="Blocked", properties={"blockedReason": …}, note=…)`; add `link_nodes(key, "blocked-by", <blocker>)` if the blocker is a node |
-| Escalate | `update_node(key, status="Escalated", properties={"escalation": {"question": …, "answer": null}}, note=…)` |
+| Escalate (to the person) | `update_node(key, status="Escalated", addTags="user", properties={"escalation": {"question": …, "answer": null}}, note=…)` |
 | Answer | `update_node(key, status="Pending", properties={"escalation": {"answer": …}}, note="Answer: …")` |
 | Snooze | `update_node(key, snoozeDays=N)` |
 
@@ -76,14 +76,17 @@ The web UI's **Agentic work** and **Agents** pages are drawn from these conventi
   `orchestratorSeenAt` (ISO 8601, refreshed every few minutes while it runs), `repo` (the full path of the folder the
   session runs in: a session only resumes from there) and optionally `process` (the project's process document). With
   nothing heard for 10 minutes on an open scope, the web UI says it is not running and offers to resume it.
-- **Waiting on the person:** an agent that needs them sets its item `Waiting` with `properties.waitingOn` (the
-  question), and `options` (strings) and `recommended` (one of them) where it can, then **finishes; it does not wait**.
-  A task tagged `gate` is approved or sent back instead. The web UI records the reply as an `answer` event and
+- **Waiting on the person:** **only a node tagged `user` is waiting on the person.** An agent that needs them tags its
+  item `user` and sets it `Waiting` with `properties.waitingOn` (the question), and `options` (strings) and
+  `recommended` (one of them) where it can, then **finishes; it does not wait**. Remove the tag if the question stops
+  being theirs. A task tagged `gate` and `user` is approved or sent back by them instead. A `gate` without `user` is an
+  agent's gate (a review or test run that agents decide): it shows as progress, with no buttons, and the server refuses
+  an answer to it. The web UI records the person's reply as an `answer` event and
   `answeredAt`, with `answer` and status `Done`, or for a gate `decision` = `approved` (Done) or `changes` (stays open).
 
 - Work is `agentic-workstream` (or `workstream`) → `epic` → `story` / `task` / `art` through `parent` (`art` is one asset to generate, under the
   work item that needs it); dependencies are `blocked-by`. Tag a task `gate` when
-  it needs a person's approval or a test run before what follows.
+  it needs a test run or review before what follows, and add `user` as well when that approval is the person's.
 - Work an agent suggests outside its own task is created with status `Proposed` and waits for triage. Set
   `properties.proposedBy` to the proposing agent's node key (and give `author`).
 - Each running AI agent is a node of type `agent` whose **parent is the work item it is working on** (a helper's parent is

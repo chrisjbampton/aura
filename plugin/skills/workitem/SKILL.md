@@ -64,7 +64,7 @@ folder name), else the folder matching `<KEY>-*` under `docsFolder`. Under WSL, 
 
 3. **Report** from `get_tree` on the scope (`includeClosed=true`, `full=true`, `authoredEvent=true`):
    - **Running agents**, marking as quiet any not heard from for over 20 minutes.
-   - **Waiting on you**: items `Waiting`/`Escalated` with their question, and open gates nothing blocks.
+   - **Waiting on you**: only items tagged `user`: those `Waiting`/`Escalated` with their question, and open gates nothing blocks.
    - **Answers not picked up**: items whose `answeredAt` is newer than the scope's `orchestratorSeenAt`.
    - **Ready next**: Pending items with nothing open in `blocked-by`.
    - **Heartbeat**: who `orchestrator` is and how long since `orchestratorSeenAt`.

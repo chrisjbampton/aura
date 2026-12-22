@@ -111,8 +111,12 @@ fi
 for k in X4 X3 X2 X1 D1 D2; do send DELETE "/api/nodes/$run-$k" >/dev/null; done
 
 # Answering what waits on the person.
-make "$(printf '{"type":"task","title":"gate","key":"%s-G1","status":"Waiting","tags":"gate"}' "$run")"
-make "$(printf '{"type":"task","title":"ask","key":"%s-Q1","status":"Waiting","properties":{"options":["a","b"],"recommended":"a"}}' "$run")"
+make "$(printf '{"type":"task","title":"gate","key":"%s-G1","status":"Waiting","tags":"gate,User"}' "$run")"
+make "$(printf '{"type":"task","title":"ask","key":"%s-Q1","status":"Waiting","tags":"user","properties":{"options":["a","b"],"recommended":"a"}}' "$run")"
+make "$(printf '{"type":"task","title":"agent gate","key":"%s-G2","status":"Waiting","tags":"gate"}' "$run")"
+make "$(printf '{"type":"task","title":"agent ask","key":"%s-Q2","status":"Waiting"}' "$run")"
+check "agent gate cannot be answered" "tagged 'user'"  "$(send POST /api/nodes/$run-G2/answer '{"decision":"approved"}' | sed 's/\\u0027/'"'"'/g')"
+check "untagged question cannot be answered" "tagged 'user'" "$(send POST /api/nodes/$run-Q2/answer '{"answer":"b"}' | sed 's/\\u0027/'"'"'/g')"
 check "changes need a note"    'Say what should change'   "$(send POST /api/nodes/$run-G1/answer '{"decision":"changes"}')"
 send POST /api/nodes/$run-G1/answer '{"decision":"changes","note":"smaller"}' >/dev/null
 gate=$(get /api/nodes/$run-G1)
@@ -144,7 +148,7 @@ check "resume refuses a non-JSON body" '415'              "$(curl -s -o /dev/nul
 check "resume needs a scope"     'can be resumed'             "$(dry $run-Q1)"
 check "template cannot quote a value" 'no quotes' "$(send PUT /api/settings '{"resumeCommand":"claude --resume \"{session}\""}' | sed 's/Do not put quotes around/no quotes/')"
 check "template needs the session" 'must contain'             "$(send PUT /api/settings '{"resumeCommand":"claude"}')"
-for k in G1 Q1 O1 O2 O3 O4 "O5%27%3Bx"; do send DELETE "/api/nodes/$run-$k" >/dev/null; done
+for k in G1 G2 Q1 Q2 O1 O2 O3 O4 "O5%27%3Bx"; do send DELETE "/api/nodes/$run-$k" >/dev/null; done
 
 # Recency: closed nodes can be listed for a while, and ancestors kept around a match.
 make "$(printf '{"type":"story","title":"old","key":"%s-T1"}' "$run")"

@@ -9,11 +9,13 @@ namespace Aura.Api.Endpoints;
 
 /// <summary>
 /// The person's answer to something waiting on them, recorded in one save: a decision on a gate, or an answer to a
-/// question, with the status that follows from it and an 'answer' event for the agents to pick up.
+/// question, with the status that follows from it and an 'answer' event for the agents to pick up. Only a node
+/// tagged 'user' is waiting on the person: anything else is refused.
 /// </summary>
 public static class AnswerEndpoint
 {
     const string GateTag = "gate";
+    const string UserTag = "user";
     const string Approved = "approved";
     const string Changes = "changes";
 
@@ -29,7 +31,10 @@ public static class AnswerEndpoint
         if (node.Status != null && (await ClosedStatusesAsync(db)).Contains(node.Status))
             return Results.Conflict(new { error = $"{node.Key} is already {node.Status}" });
 
-        var gate = ParseTags(node.Tags).Contains(GateTag, StringComparer.OrdinalIgnoreCase);
+        var tags = ParseTags(node.Tags);
+        if (!tags.Contains(UserTag, StringComparer.OrdinalIgnoreCase))
+            return Results.Conflict(new { error = $"{node.Key} is not waiting on you: only a node tagged '{UserTag}' can be answered" });
+        var gate = tags.Contains(GateTag, StringComparer.OrdinalIgnoreCase);
         var waiting = node.Status is { } s && (s.Equals("Waiting", StringComparison.OrdinalIgnoreCase) || s.Equals("Escalated", StringComparison.OrdinalIgnoreCase));
         var note = req.Note?.Trim() ?? "";
         var answer = req.Answer?.Trim() ?? "";
