@@ -21,7 +21,7 @@ export interface WorkItem {
   depth: number
   /** Open blockers of this item and of everything above it. */
   blockers: EdgePeer[]
-  /** Has no work items under it, so it is something that can actually be picked up. */
+  /** No accepted, unfinished work under it, so it is something that can actually be picked up. */
   actionable: boolean
 }
 
@@ -33,10 +33,6 @@ export interface WorkModel {
   closed: (status?: string) => boolean
 }
 
-// Work can sit below an agent node (a helper's finding), so look through those.
-const hasWorkUnder = (node: TreeNode): boolean =>
-  (node.children ?? []).some((c) => isWorkItem(c) || (isAgent(c) && hasWorkUnder(c)))
-
 export function buildModel(tree: NodeTree, closedStatuses: string[]): WorkModel {
   const closedSet = new Set(closedStatuses.map((s) => s.toLowerCase()))
   const closed = (status?: string) => closedSet.has((status ?? '').toLowerCase())
@@ -46,6 +42,11 @@ export function buildModel(tree: NodeTree, closedStatuses: string[]): WorkModel 
 
   const openBlockers = (node: TreeNode) => node.edges.out.filter((e) => e.type === 'blocked-by' && !closed(e.status))
 
+  // A child makes its parent a container only while it is part of that work: art runs on its own track, a proposal
+  // is not accepted yet and closed work is finished. Work can sit below an agent node, so look through those.
+  const holdsWork = (node: TreeNode): boolean => (node.children ?? []).some((c) =>
+    isAgent(c) ? holdsWork(c) : isWorkItem(c) && c.type !== 'art' && !isProposed(c) && !closed(c.status))
+
   const walk = (node: TreeNode, item: TreeNode, depth: number, inherited: EdgePeer[]) => {
     for (const child of node.children ?? []) {
       if (isAgent(child)) {
@@ -54,7 +55,7 @@ export function buildModel(tree: NodeTree, closedStatuses: string[]): WorkModel 
       } else if (isWorkItem(child)) {
         const blockers = [...new Map([...inherited, ...openBlockers(child)].map((b) => [b.key, b])).values()]
           .filter((b) => b.key !== child.key)
-        items.push({ node: child, depth, blockers, actionable: !hasWorkUnder(child) })
+        items.push({ node: child, depth, blockers, actionable: !holdsWork(child) })
         walk(child, child, depth + 1, blockers)
       }
     }
