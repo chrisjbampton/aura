@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { OrchestratorNotice } from '@/components/orchestrator/OrchestratorNotice'
 import { OrgChart } from '@/components/orgchart/OrgChart'
+import { ProposalsCard } from '@/components/proposals/ProposalsCard'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ArtifactsCard } from '@/components/workstream/ArtifactsCard'
@@ -35,6 +36,8 @@ function Run({ nodeKey }: { nodeKey: string }) {
       {truncated && <p className="text-sm text-destructive">Too many items to load them all: this view is incomplete.</p>}
       <WaitingBanner items={waitingOnYou(model)} />
 
+      <ProposalsCard model={model} />
+
       <Card>
         <CardContent className="pt-4">
           <Tabs value={view} onValueChange={setView}>
@@ -53,7 +56,7 @@ function Run({ nodeKey }: { nodeKey: string }) {
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Upcoming model={model} />
+        <Upcoming model={model} withProposed={false} />
         <ArtifactsCard model={model} />
       </div>
     </div>
