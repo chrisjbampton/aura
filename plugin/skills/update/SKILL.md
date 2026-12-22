@@ -26,7 +26,8 @@ Conventions (stages, `properties`, statuses): `${CLAUDE_PLUGIN_ROOT}/reference/c
    - **status line** (`properties.status`): one short sentence on the current state.
    - **nextStep**: the single next action.
    - **waitingOn / blockedReason**: who or what the work is waiting on, if anything. Clear it (`null`) when it no
-     longer applies.
+     longer applies. If it is waiting on the person you work for, also tag the node `user` (`addTags="user"`), which is
+     what shows it to them; drop the tag (`removeTags="user"`) once it is no longer theirs.
    - **branch / worktree / PR**, if they changed this session.
    - **progress note**: one to three sentences on what changed since the last update. Decisions go here too, with the
      reason in a few words.

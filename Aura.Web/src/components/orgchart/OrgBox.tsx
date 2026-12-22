@@ -2,7 +2,7 @@ import { Bot, ChevronDown, ChevronRight, Lock } from 'lucide-react'
 import { NodeAnchor } from '@/components/NodeAnchor'
 import { StatusBadge, TypeBadge, statusRowColor } from '@/components/NodeBits'
 import { ContextMarker } from '@/components/orgchart/ContextMarker'
-import { isQuiet, prop, QUIET_LABEL, runTime } from '@/lib/agents'
+import { isQuiet, isRunning, prop, QUIET_LABEL, runTime } from '@/lib/agents'
 import type { OrgNode } from '@/lib/orgchart'
 import { fmtDuration } from '@/lib/time'
 import { cn } from '@/lib/utils'
@@ -18,7 +18,7 @@ function AgentBox({ entry, done, now }: { entry: OrgNode; done: boolean; now: nu
   const ran = runTime(node, now)
   return (
     <NodeAnchor nodeKey={node.key} title={node.title}
-      className={cn(BOX, 'rounded-2xl', statusRowColor(node.status, false),
+      className={cn(BOX, 'rounded-2xl', statusRowColor(node.status, false), isRunning(node) && 'agent-running',
         quiet && 'border-2 border-amber-500 bg-amber-100 dark:bg-amber-950/60', done && 'opacity-60')}>
       <div className="flex items-center gap-1 font-medium">
         <Bot size={13} className="shrink-0" />
@@ -34,12 +34,12 @@ function AgentBox({ entry, done, now }: { entry: OrgNode; done: boolean; now: nu
   )
 }
 
-function WorkBox({ entry }: { entry: OrgNode }) {
+function WorkBox({ entry, dimmed }: { entry: OrgNode; dimmed?: boolean }) {
   const { node } = entry
   const gate = isGate(node)
   return (
     <NodeAnchor nodeKey={node.key} title={node.title}
-      className={cn(BOX, statusRowColor(node.status, false),
+      className={cn(BOX, statusRowColor(node.status, false), dimmed && 'opacity-60',
         gate && 'border-2 border-orange-500', isProposed(node) && 'border-2 border-dashed border-purple-400')}>
       <div className="flex items-center gap-1">
         <TypeBadge type={node.type} />
@@ -54,11 +54,13 @@ function WorkBox({ entry }: { entry: OrgNode }) {
 }
 
 /** One box of the chart, with the control that folds its branch away. */
-export function OrgBox({ entry, done, collapsed, onToggle, now, asked }: {
+export function OrgBox({ entry, done, dimmed, collapsed, onToggle, now, asked }: {
   entry: OrgNode
   /** Set when this item is waiting on the person. */
   asked?: AnswerKind
   done: boolean
+  /** Set when this item is closed and shown only for what is under it. */
+  dimmed?: boolean
   collapsed: boolean
   onToggle: () => void
   now: number
@@ -68,7 +70,7 @@ export function OrgBox({ entry, done, collapsed, onToggle, now, asked }: {
     <div className="flex items-start gap-1">
       {entry.isAgent ? <AgentBox entry={entry} done={done} now={now} /> : (
         <div>
-          <WorkBox entry={entry} />
+          <WorkBox entry={entry} dimmed={dimmed} />
           {asked && <div className="mt-1 flex justify-end"><AnswerDialog node={entry.node} kind={asked} /></div>}
         </div>
       )}

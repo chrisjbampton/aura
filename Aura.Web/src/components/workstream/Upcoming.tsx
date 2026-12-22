@@ -5,10 +5,14 @@ import { NodeAnchor } from '@/components/NodeAnchor'
 import { blockedItems, proposedItems, readyNext, type WorkModel } from '@/lib/workstream'
 
 /** What can start next, what cannot yet and why, and what has only been suggested. */
-export function Upcoming({ model }: { model: WorkModel }) {
+export function Upcoming({ model, withProposed = true }: {
+  model: WorkModel
+  /** False where the proposals have a section of their own. */
+  withProposed?: boolean
+}) {
   const ready = readyNext(model)
   const blocked = blockedItems(model)
-  const proposed = proposedItems(model)
+  const proposed = withProposed ? proposedItems(model) : []
   return (
     <Card>
       <CardHeader className="pb-2"><CardTitle className="text-sm">Upcoming</CardTitle></CardHeader>

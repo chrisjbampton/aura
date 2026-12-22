@@ -1,18 +1,19 @@
 import { NavLink } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { cn } from '@/lib/utils'
-import { getCounts } from '@/api/nodes'
+import { listNodes } from '@/api/nodes'
+import { isForUser } from '@/lib/attention'
 import { useTheme, type Theme } from '@/lib/theme'
 
 export function Sidebar() {
   const { theme, setTheme } = useTheme()
-  const { data: counts } = useQuery({
-    queryKey: ['counts'],
-    queryFn: getCounts,
+  const { data: escalated } = useQuery({
+    queryKey: ['escalated'],
+    queryFn: () => listNodes({ status: 'Escalated', limit: 1000 }),
     refetchInterval: 60_000,
   })
 
-  const escalationCount = counts?.totals?.['Escalated'] ?? 0  // free-text status; shown when anything is escalated
+  const escalationCount = escalated?.nodes.filter(isForUser).length ?? 0
 
   const navLinks = [
     { to: '/', label: 'Overview', end: true, badge: escalationCount > 0 ? escalationCount : null },

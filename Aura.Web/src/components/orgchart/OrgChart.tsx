@@ -38,10 +38,12 @@ export function OrgChart({ model, stopped }: { model: WorkModel; stopped?: boole
   const branch = (entry: OrgNode): React.ReactNode => {
     const { node, children } = entry
     const done = model.closed(node.status)
-    const collapsed = toggled[node.key] ?? done
+    const holder = model.holders?.has(node.key) ?? false
+    // A holder is only there for what is under it, so it starts open.
+    const collapsed = toggled[node.key] ?? (done && !holder)
     return (
       <li key={node.key}>
-        <OrgBox entry={entry} done={done} collapsed={collapsed} now={now} asked={asked.get(node.key)}
+        <OrgBox entry={entry} done={done} dimmed={holder} collapsed={collapsed} now={now} asked={asked.get(node.key)}
           onToggle={() => setToggled((t) => ({ ...t, [node.key]: !collapsed }))} />
         {!collapsed && children.length > 0 && <ul className="org-stack">{children.map(branch)}</ul>}
       </li>

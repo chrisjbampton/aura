@@ -2,13 +2,16 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { OrchestratorNotice } from '@/components/orchestrator/OrchestratorNotice'
 import { OrgChart } from '@/components/orgchart/OrgChart'
+import { ProposalsCard } from '@/components/proposals/ProposalsCard'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ArtifactsCard } from '@/components/workstream/ArtifactsCard'
+import { HideDoneToggle } from '@/components/workstream/HideDoneToggle'
 import { TaskList } from '@/components/workstream/TaskList'
 import { Upcoming } from '@/components/workstream/Upcoming'
 import { WaitingBanner } from '@/components/workstream/WaitingBanner'
 import { WorkHeader } from '@/components/workstream/WorkHeader'
+import { useHideDone, withoutClosed } from '@/lib/hideDone'
 import { heartbeat } from '@/lib/orchestrator'
 import { useNow } from '@/lib/time'
 import { useWorkModel } from '@/lib/useWorkModel'
@@ -18,10 +21,12 @@ function Run({ nodeKey }: { nodeKey: string }) {
   const { model, truncated, error } = useWorkModel(nodeKey)
   const [view, setView] = useState('chart')
   const now = useNow()
+  const [hideDone, setHideDone] = useHideDone()
 
   if (error) return <p className="text-sm text-destructive">{error.message}</p>
   if (!model) return <p className="text-sm text-muted-foreground">Loading…</p>
   const beat = heartbeat(model, now)
+  const shown = hideDone ? withoutClosed(model) : model
 
   return (
     <div className="space-y-4">
@@ -31,22 +36,27 @@ function Run({ nodeKey }: { nodeKey: string }) {
       {truncated && <p className="text-sm text-destructive">Too many items to load them all: this view is incomplete.</p>}
       <WaitingBanner items={waitingOnYou(model)} />
 
+      <ProposalsCard model={model} />
+
       <Card>
         <CardContent className="pt-4">
           <Tabs value={view} onValueChange={setView}>
-            <TabsList>
-              <TabsTrigger value="chart">Org chart</TabsTrigger>
-              <TabsTrigger value="list">List</TabsTrigger>
-            </TabsList>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <TabsList>
+                <TabsTrigger value="chart">Org chart</TabsTrigger>
+                <TabsTrigger value="list">List</TabsTrigger>
+              </TabsList>
+              <HideDoneToggle checked={hideDone} onChange={setHideDone} hidden={model.items.length - shown.items.length} />
+            </div>
             {/* Kept mounted so that switching tabs does not lose which branches are open. */}
-            <TabsContent value="chart" forceMount className="data-[state=inactive]:hidden"><OrgChart model={model} stopped={beat.stopped} /></TabsContent>
-            <TabsContent value="list"><TaskList model={model} /></TabsContent>
+            <TabsContent value="chart" forceMount className="data-[state=inactive]:hidden"><OrgChart model={shown} stopped={beat.stopped} /></TabsContent>
+            <TabsContent value="list"><TaskList model={shown} /></TabsContent>
           </Tabs>
         </CardContent>
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Upcoming model={model} />
+        <Upcoming model={model} withProposed={false} />
         <ArtifactsCard model={model} />
       </div>
     </div>

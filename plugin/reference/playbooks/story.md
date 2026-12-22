@@ -27,7 +27,8 @@ applies-when: Picking up a Jira story (Aura story node, or a workstream for a si
    `overview.md`. Present it and **wait for answers; don't code before the go-ahead.**
 10. Record the decisions in `implementation.md` and as an Aura `add_event`.
 11. Questions for someone else go on the Jira ticket (ask first). Give options with pros and cons, state the default
-    you will build, and say you will adjust. Set `waitingOn` in Aura.
+    you will build, and say you will adjust. Set `waitingOn` in Aura (tag the node `user` only when the answer is the
+    user's to give).
 
 **Build**
 12. Fetch the latest main and branch from it in a worktree, never from the current branch. Check the worktree's

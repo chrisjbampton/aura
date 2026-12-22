@@ -20,7 +20,7 @@ reports the orchestrator as not running and offers to start another.
 - **Answers:** items with `properties.answeredAt` newer than the scope's previous `orchestratorSeenAt` (each has an
   `answer` event). Put what was decided into `context` on the work it affects. An approved gate or answered question is
   already Done; a gate with `decision: "changes"` is open: give the note to whoever reworks it, and set it `Waiting`
-  again when the rework is ready.
+  again (keeping its `user` tag) when the rework is ready.
 - **A gate that passed:** link the stage's approved outputs as `context-input` on the next stage's work, and put the
   person's decision in its `context`.
 - **Proposed** items: accept (`Pending`), drop (`Done`, with a note why) or ask the person.
@@ -33,8 +33,9 @@ Take what is ready (`get_tree(<KEY>)`: Pending, nothing open in `blocked-by`), g
 own agent node key, and record it as the conventions describe. A brief tells the agent to read `get_context(<item>)` at
 the start and at each milestone, to comment as itself, and never to write `context`.
 
-**Needing the person:** set the item `Waiting` with `properties.waitingOn` (the question), and `options` and
-`recommended` where you can. Carry on with everything that does not depend on it.
+**Needing the person:** tag the item `user` and set it `Waiting` with `properties.waitingOn` (the question), and
+`options` and `recommended` where you can. Without the `user` tag they are never shown it. Carry on with everything that
+does not depend on it. A gate that agents decide is tagged `gate` only; you close it yourself when it passes.
 
 ## 5. While waiting, watch
 When only the person can unblock you, run this in the background rather than idling or ending; it keeps the heartbeat
