@@ -18,6 +18,13 @@ check "spa fallback"      '<div id="root">'              "$(get /nodes/does-not-
 check "settings"          '"runtime"'                    "$(get /api/settings)"
 check "vocabulary seeded" '"statuses"'                   "$(get /api/vocab)"
 check "agent type seeded" '"value":"agent"'              "$(get /api/vocab?kind=type)"
+# Guides built into the server from the plugin (plugin/guides.json): listed in order, each readable, unknown ones 404.
+check "guides are listed"     '"slug":"building-a-team","title":"Building an agent team for a project"' "$(get /api/guides)"
+check "every listed guide is embedded" '"team-process"' "$(get /api/guides)"
+check "a guide is served"     '## 2. Where each kind of knowledge goes' "$(get /api/guides/building-a-team)"
+check "guide titles lose code marks" '"title":"The project profile: .aura/project.json"' "$(get /api/guides/team-profile)"
+check "unknown guide"         "No guide 'nope'" "$(get /api/guides/nope)"
+check "guides page is served" '<div id="root">' "$(get /guides/building-a-team)"
 check "agentic type seeded" '"value":"agentic-workstream"' "$(get /api/vocab?kind=type)"
 check "art type seeded"   '"value":"art"'                "$(get /api/vocab?kind=type)"
 check "Proposed seeded open" '"value":"Proposed","closed":false' "$(get /api/vocab?kind=status)"
@@ -121,10 +128,14 @@ check "inputs follow the sections"  "ctx-own\\n\\n$listed\""  "$inputs"
 if [ -n "${MCP_DLL:-}" ]; then
     reply=$( { printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}' \
                  '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
-                 "$(printf '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_context","arguments":{"key":"%s-X4"}}}' "$run")"
+                 "$(printf '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_context","arguments":{"key":"%s-X4"}}}' "$run")" \
+                 '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list_guides","arguments":{}}}' \
+                 '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"get_guide","arguments":{"slug":"building-a-team"}}}'
                sleep 6; } | dotnet "$MCP_DLL" --url "$base" 2>/dev/null )
     check "mcp get_context returns the document" "$document" "$reply"
-   check "mcp get_context lists the inputs" "$listed" "$reply"
+    check "mcp get_context lists the inputs" "$listed" "$reply"
+    check "mcp list_guides"  'team-profile' "$reply"
+    check "mcp get_guide"    'Where each kind of knowledge goes' "$reply"
 fi
 for k in X4 X3 X2 X1 D1 D2; do send DELETE "/api/nodes/$run-$k" >/dev/null; done
 

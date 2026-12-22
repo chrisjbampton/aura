@@ -7,6 +7,7 @@ import { NodeDetail } from './pages/NodeDetail'
 import { Hierarchy } from './pages/Hierarchy'
 import { VocabPage } from './pages/VocabPage'
 import { DocsBrowser } from './pages/DocsBrowser'
+import { Guides } from './pages/Guides'
 import { SettingsPage } from './pages/SettingsPage'
 import { FileViewerPage } from './pages/FileViewerPage'
 import { Agents } from './pages/Agents'
@@ -39,6 +40,8 @@ function App() {
             <Route path="agentic/:key" element={<AgenticRun />} />
             <Route path="vocab" element={<VocabPage />} />
             <Route path="docs" element={<DocsBrowser />} />
+            <Route path="guides" element={<Guides />} />
+            <Route path="guides/:slug" element={<Guides />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
           <Route path="files/:folder/:filename" element={<FileViewerPage />} />

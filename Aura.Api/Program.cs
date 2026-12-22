@@ -1,5 +1,6 @@
 using Aura.Api.Data;
 using Aura.Api.Endpoints;
+using Aura.Api.Services;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
@@ -39,6 +40,7 @@ try
         o.SerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull);
     builder.Services.AddDbContext<AuraDbContext>(options =>
         options.UseSqlite(AuraDatabase.ConnectionString(builder.Configuration["Database:Path"])));
+    builder.Services.AddSingleton<GuideLibrary>();
     builder.Services.AddCors(options =>
         options.AddDefaultPolicy(policy =>
             policy.WithOrigins("http://localhost:5173", "http://localhost:4173")
@@ -94,6 +96,7 @@ try
     app.MapFileEndpoints();
     app.MapPreviewEndpoints();
     app.MapTelemetryEndpoints();
+    app.MapGuideEndpoints();
     app.MapFallbackToFile("index.html");
     await app.RunAsync();
 }

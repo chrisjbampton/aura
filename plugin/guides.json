@@ -1,0 +1,11 @@
+{
+  "$comment": "Responsibility: the list of guides Aura serves from its web UI (/guides) and MCP (list_guides, get_guide), in display order. Each file is relative to the plugin root and must also be embedded by Aura.Api.csproj (the Guides item group).",
+  "guides": [
+    { "slug": "building-a-team", "file": "team/building-a-team.md",
+      "summary": "How to give a project its own agent team: the profile, process additions, role additions and agents, steps and outlines, and how to check it." },
+    { "slug": "team-profile", "file": "team/profile.md",
+      "summary": "Reference for .aura/project.json: every setting, the five levels instructions come from, and the checks." },
+    { "slug": "team-process", "file": "team/process.md",
+      "summary": "The generic process the Aura team follows: flow, branches, test tiers, roles, requests, tracking in Aura." }
+  ]
+}

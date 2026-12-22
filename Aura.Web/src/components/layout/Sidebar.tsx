@@ -22,6 +22,7 @@ export function Sidebar() {
     { to: '/agentic', label: 'Agentic work', end: false, badge: null },
     { to: '/agents', label: 'Agents', end: false, badge: null },
     { to: '/docs', label: 'Docs', end: false, badge: null },
+    { to: '/guides', label: 'Guides', end: false, badge: null },
     { to: '/vocab', label: 'Vocabulary', end: false, badge: null },
     { to: '/settings', label: 'Settings', end: false, badge: null },
   ]

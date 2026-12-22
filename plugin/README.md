@@ -18,7 +18,9 @@ Adds Aura (a graph of work shared by you and your AI agents) to Claude Code:
   can extend any role with an additions file, replace it with its own agent, add roles (such as an art agent working a
   request queue), and change the steps of each kind of goal. `tools/aura_team.py` checks and resolves a profile and lays
   out a goal in Aura; `tools/review_report.py` builds the self-contained review pages the person decides from (needs
-  Python 3.10+ and Pillow);
+  Python 3.10+ and Pillow). **To build a project's team, start with `team/building-a-team.md`**;
+- **guides** (`guides.json`): the how-tos and references above are built into Aura too, readable on the web UI's
+  Guides page and through the MCP tools `list_guides` and `get_guide`;
 - reference docs the skills use: Aura conventions, the work-item overview format, and starter playbooks for stories,
   bug fixes, escalations, post-merge tidy-up and orchestrating (`reference/`).
 

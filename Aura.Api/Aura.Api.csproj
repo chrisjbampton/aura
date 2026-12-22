@@ -13,6 +13,12 @@
              CopyToOutputDirectory="Never" />
   </ItemGroup>
 
+  <!-- Guides: served by GuideLibrary. The manifest lists them; every file it names must be embedded here. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\plugin\guides.json" LogicalName="Guides/guides.json" />
+    <EmbeddedResource Include="..\plugin\team\*.md" LogicalName="Guides/team/%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.6">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

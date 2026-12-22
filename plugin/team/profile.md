@@ -2,7 +2,8 @@
 
 A project tells the Aura team about itself in `.aura/project.json` at its repository root. The profile adds the
 project's facts (paths, branches, commands), extends or replaces roles, and changes the steps of its outlines. The
-plugin's defaults are `team/team.json`; `tools/aura_team.py` merges the two.
+plugin's defaults are `team/team.json`; `tools/aura_team.py` merges the two. This is the reference; for a walk-through
+of building a project's team, see `team/building-a-team.md` (also the `building-a-team` guide in Aura).
 
 ```
 python "${CLAUDE_PLUGIN_ROOT}/tools/aura_team.py" check   [--repo DIR]   # list every problem, exit 1 if any
