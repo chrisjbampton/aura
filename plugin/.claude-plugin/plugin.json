@@ -1,6 +1,6 @@
 {
   "name": "aura",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Aura: a graph of work shared by you and your AI agents. Adds the Aura MCP server plus /aura:workitem (status of a work item) and /aura:handover (hand a workstream to a fresh session).",
   "author": { "name": "Aura" }
 }
