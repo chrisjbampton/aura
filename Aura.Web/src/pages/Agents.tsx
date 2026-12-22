@@ -1,11 +1,10 @@
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { listRunningAgents } from '../api/nodes'
 import { NodeAnchor } from '@/components/NodeAnchor'
 import { NodeLink, TypeBadge } from '@/components/NodeBits'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { AGENT_TYPE, isQuiet, POLL_IDLE_MS, POLL_RUNNING_MS, prop, QUIET_LABEL, runTime } from '@/lib/agents'
+import { AGENT_TYPE, isQuiet, prop, QUIET_LABEL, runTime } from '@/lib/agents'
+import { useRunningAgents } from '@/lib/useRunningAgents'
 import { fmtDuration, useNow } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { hasWorkView, workViewHref } from '@/lib/work'
@@ -54,12 +53,7 @@ function AgentRow({ agent, now }: { agent: NodeFull; now: number }) {
 
 export function Agents() {
   const now = useNow()
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['agents'],
-    queryFn: listRunningAgents,
-    staleTime: 0,
-    refetchInterval: (query) => query.state.data?.count ? POLL_RUNNING_MS : POLL_IDLE_MS,
-  })
+  const { data, isLoading, error } = useRunningAgents()
 
   return (
     <div className="max-w-7xl space-y-4">

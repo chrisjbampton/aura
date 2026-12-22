@@ -5,7 +5,8 @@ import { listNodes, listVocab } from '../api/nodes'
 import { StatusBadge } from '@/components/NodeBits'
 import { Card, CardContent } from '@/components/ui/card'
 import { ProgressBar } from '@/components/workstream/ProgressBar'
-import { isQuiet, isRunning, POLL_IDLE_MS, prop } from '@/lib/agents'
+import { isQuiet, isRunning, POLL_IDLE_MS, POLL_RUNNING_MS, prop } from '@/lib/agents'
+import { useRunningAgents } from '@/lib/useRunningAgents'
 import { useNow } from '@/lib/time'
 import { useWorkModel } from '@/lib/useWorkModel'
 import { AGENTIC_TYPE, agenticHref } from '@/lib/work'
@@ -53,11 +54,16 @@ const Cards = ({ nodes }: { nodes: NodeFull[] }) => (
 )
 
 export function AgenticList() {
+  const { data: agents } = useRunningAgents()
   const { data, isLoading, error } = useQuery({
     queryKey: ['agentic'],
     queryFn: () => listNodes({ type: AGENTIC_TYPE, full: true, includeClosed: true, sort: 'updated' }),
     staleTime: 0,
-    refetchInterval: POLL_IDLE_MS,
+    refetchInterval: (query) => {
+      const listed = new Set(query.state.data?.nodes.map((n) => n.key))
+      const busy = agents?.nodes.some((a) => a.ancestors?.some((s) => listed.has(s.key)))
+      return busy ? POLL_RUNNING_MS : POLL_IDLE_MS
+    },
   })
   const { data: vocab } = useQuery({ queryKey: ['vocab'], queryFn: listVocab, staleTime: 5 * 60_000 })
   const [finishedOpen, setFinishedOpen] = useState(false)

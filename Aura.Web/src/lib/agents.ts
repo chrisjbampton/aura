@@ -16,6 +16,12 @@ export function isRunning(node: { status?: string }): boolean {
   return node.status?.toLowerCase() === 'inprogress'
 }
 
+/** Whether a node is, or directly holds, a running agent. */
+export function hasRunningAgent(node: { type: string; status?: string }, incoming: { type: string; nodeType: string; status?: string }[]): boolean {
+  const running = (type: string, status?: string) => type === AGENT_TYPE && isRunning({ status })
+  return running(node.type, node.status) || incoming.some((e) => e.type === 'parent' && running(e.nodeType, e.status))
+}
+
 export function startedAt(node: WithProperties & { createdAt: string }): number {
   const declared = Date.parse(prop(node, 'startedAt') ?? '')
   return Number.isNaN(declared) ? Date.parse(node.createdAt) : declared

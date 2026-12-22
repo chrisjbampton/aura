@@ -21,6 +21,7 @@ function AgentBox({ entry, done, now }: { entry: OrgNode; done: boolean; now: nu
         <Bot size={13} className="shrink-0" />
         <span className="truncate">{prop(node, 'role') ?? node.title}</span>
       </div>
+      {prop(node, 'role') && <div className="truncate">{node.title}</div>}
       <div className="truncate text-muted-foreground">
         {[prop(node, 'model'), ran === undefined ? undefined : fmtDuration(ran), node.status].filter(Boolean).join(' · ')}
       </div>

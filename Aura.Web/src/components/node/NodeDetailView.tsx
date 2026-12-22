@@ -14,7 +14,9 @@ import { Markdown } from '@/components/Markdown'
 import { StatusBadge, TypeBadge, Warnings } from '@/components/NodeBits'
 import { useDonePrompt } from '@/components/DescendantsDialog'
 import { ArtifactList } from '@/components/ArtifactList'
+import { hasRunningAgent, POLL_IDLE_MS, POLL_RUNNING_MS } from '@/lib/agents'
 import { collectArtifacts } from '@/lib/artifacts'
+import { useDraft } from '@/lib/useDraft'
 import { hasWorkView, workViewHref } from '@/lib/work'
 import { NodeAnchor } from '@/components/NodeAnchor'
 import { fmtDate, fmtDateLong } from '@/lib/utils'
@@ -57,23 +59,29 @@ function EdgeList({ title, edges, onRemove }: { title: string; edges: EdgePeer[]
 /** Everything about one node, editable. Shown as a page and in the node modal. */
 export function NodeDetailView({ nodeKey: key, onDeleted }: { nodeKey: string; onDeleted: () => void }) {
   const qc = useQueryClient()
-  const { data, isLoading, error: loadError } = useQuery({ queryKey: ['node', key], queryFn: () => getNode(key) })
+  const { data, isLoading, error: loadError } = useQuery({
+    queryKey: ['node', key],
+    queryFn: () => getNode(key),
+    refetchInterval: (query) => {
+      const d = query.state.data
+      return d && hasRunningAgent(d.node, d.edges.in) ? POLL_RUNNING_MS : POLL_IDLE_MS
+    },
+  })
   const { data: vocab } = useQuery({ queryKey: ['vocab'], queryFn: listVocab, staleTime: 5 * 60_000 })
-  // Held here, not in Editor: Editor remounts on every version change, which would wipe a warning the instant it appears.
   const [warnings, setWarnings] = useState<string[]>()
   const [error, setError] = useState<string>()
 
   if (isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>
-  if (loadError || !data) return <p className="text-sm text-destructive">{(loadError as Error | null)?.message ?? 'Not found'}</p>
-  // Keyed on version so the form resets whenever the node changes underneath it.
-  return <Editor key={`${data.node.key}-${data.node.version}`} data={data} vocab={vocab} onChanged={() => qc.invalidateQueries()} onDeleted={onDeleted}
-    warnings={warnings} setWarnings={setWarnings} error={error} setError={setError} />
+  // A failed refresh keeps what is on screen, so that edits in progress survive it.
+  if (!data) return <p className="text-sm text-destructive">{(loadError as Error | null)?.message ?? 'Not found'}</p>
+  return <Editor key={data.node.key} data={data} vocab={vocab} onChanged={() => qc.invalidateQueries()} onDeleted={onDeleted}
+    warnings={warnings} setWarnings={setWarnings} error={error ?? (loadError as Error | null)?.message} setError={setError} />
 }
 
 function Editor({ data, vocab, onChanged, onDeleted, warnings, setWarnings, error, setError }: {
   data: Detail
   vocab?: Awaited<ReturnType<typeof listVocab>>
-  onChanged: () => void
+  onChanged: () => Promise<void>
   onDeleted: () => void
   warnings?: string[]
   setWarnings: (w?: string[]) => void
@@ -81,13 +89,13 @@ function Editor({ data, vocab, onChanged, onDeleted, warnings, setWarnings, erro
   setError: (e?: string) => void
 }) {
   const { node, edges, events } = data
-  const [title, setTitle] = useState(node.title)
-  const [status, setStatus] = useState(node.status ?? '')
-  const [priority, setPriority] = useState(String(node.priority ?? 0))
-  const [tags, setTags] = useState(node.tags ?? '')
-  const [body, setBody] = useState(node.body ?? '')
+  const title = useDraft(node.title)
+  const status = useDraft(node.status ?? '')
+  const priority = useDraft(String(node.priority ?? 0))
+  const tags = useDraft(node.tags ?? '')
+  const body = useDraft(node.body ?? '')
   const [editBody, setEditBody] = useState(false)
-  const [props, setProps] = useState(JSON.stringify(node.properties ?? {}, null, 2))
+  const props = useDraft(JSON.stringify(node.properties ?? {}, null, 2))
   const [propsError, setPropsError] = useState<string>()
   const [note, setNote] = useState('')
   const [relType, setRelType] = useState('')
@@ -98,40 +106,53 @@ function Editor({ data, vocab, onChanged, onDeleted, warnings, setWarnings, erro
     mutationFn: (fn: () => Promise<{ warnings?: string[] } | void>) => fn(),
     onSuccess: (res) => { setWarnings(res?.warnings); setError(undefined); onChanged() },
     onError: (e: Error & { conflict?: boolean }) => {
-      setError(e.conflict ? 'This node changed since you opened it (an agent may have edited it). Reloading…' : e.message)
+      setError(e.conflict ? 'This node changed just as you saved (an agent may have edited it). Your edit is still here: save again to apply it.' : e.message)
       if (e.conflict) onChanged()
     },
   })
 
   const donePrompt = useDonePrompt()
-  const update = (body: UpdateBody) => run.mutate(
-    () => updateNode(node.key, { ...body, expectedVersion: node.version }),
-    { onSuccess: () => donePrompt.offer(node.key, body.status) },
+  /** `settle` hands the saved fields back to the server, once it has been read again. */
+  const update = (change: UpdateBody, settle?: () => void) => run.mutate(
+    async () => {
+      const result = await updateNode(node.key, { ...change, expectedVersion: node.version })
+      if (settle) { await onChanged(); settle() }
+      return result
+    },
+    { onSuccess: () => donePrompt.offer(node.key, change.status) },
   )
 
   const statuses = (vocab?.statuses ?? []).filter((s) => !s.appliesTo || s.appliesTo === node.type)
   const parentEdge = edges.out.find((e) => e.type === 'parent')
 
+  const details = [title, status, priority, tags]
+  const detailsDirty = details.some((d) => d.dirty)
+  const overtaken = Object.entries({ title, status, priority, tags, body, properties: props })
+    .filter(([, d]) => d.overtaken).map(([name]) => name)
+
   const saveDetails = () => {
     const b: UpdateBody = {}
-    if (title !== node.title) b.title = title
-    if (status !== (node.status ?? '')) b.status = status
-    if (Number(priority) !== (node.priority ?? 0)) b.priority = Number(priority)
-    if (tags !== (node.tags ?? '')) b.tags = tags
-    if (Object.keys(b).length) update(b)
+    if (title.dirty) b.title = title.value
+    if (status.dirty) b.status = status.value
+    if (priority.dirty) b.priority = Number(priority.value)
+    if (tags.dirty) b.tags = tags.value
+    if (!detailsDirty) return
+    const sent = details.map((d) => d.value)
+    update(b, () => details.forEach((d, n) => d.saved(sent[n])))
   }
+
+  const saveBody = () => update({ body: body.value }, () => { body.saved(body.value); setEditBody(false) })
 
   const saveProps = () => {
     let parsed: unknown
-    try { parsed = JSON.parse(props || '{}') } catch (e) { setPropsError((e as Error).message); return }
+    try { parsed = JSON.parse(props.value || '{}') } catch (e) { setPropsError((e as Error).message); return }
     if (!isObj(parsed)) { setPropsError('Must be a JSON object'); return }
     setPropsError(undefined)
-    const patch = diffProps(node.properties, parsed)
-    if (Object.keys(patch).length) update({ properties: patch })
+    // Against what the user started from, so that properties added meanwhile are not removed.
+    const patch = diffProps(JSON.parse(props.base) as Record<string, unknown>, parsed)
+    if (Object.keys(patch).length) update({ properties: patch }, () => props.saved(props.value))
+    else props.discard()
   }
-
-  const detailsDirty = title !== node.title || status !== (node.status ?? '') ||
-    Number(priority) !== (node.priority ?? 0) || tags !== (node.tags ?? '')
 
   return (
     <div className="max-w-6xl space-y-4">
@@ -149,23 +170,29 @@ function Editor({ data, vocab, onChanged, onDeleted, warnings, setWarnings, erro
 
       {error && <div className="rounded-md border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300 text-sm p-2">{error}</div>}
       <Warnings items={warnings} />
+      {overtaken.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-400 bg-amber-50 p-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+          Changed elsewhere while you were editing: {overtaken.join(', ')}. Saving replaces it.
+          <Button size="sm" variant="outline" className="ml-auto" onClick={() => [...details, body, props].forEach((d) => d.discard())}>Discard my edits</Button>
+        </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-4">
           <Card>
             <CardContent className="pt-6 space-y-3">
-              <Input value={title} onChange={(e) => setTitle(e.target.value)} className="text-lg font-semibold" />
+              <Input value={title.value} onChange={(e) => title.set(e.target.value)} className="text-lg font-semibold" />
               <div className="grid grid-cols-3 gap-3">
                 <label className="text-xs text-muted-foreground space-y-1 block">Status
-                  <Combobox value={status} onChange={setStatus} options={statuses.map((s) => s.value)} placeholder="free text" />
+                  <Combobox value={status.value} onChange={status.set} options={statuses.map((s) => s.value)} placeholder="free text" />
                 </label>
                 <label className="text-xs text-muted-foreground space-y-1 block">Priority
-                  <select value={priority} onChange={(e) => setPriority(e.target.value)} className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm">
+                  <select value={priority.value} onChange={(e) => priority.set(e.target.value)} className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm">
                     <option value="0">—</option>{[1, 2, 3, 4].map((p) => <option key={p} value={p}>{p}</option>)}
                   </select>
                 </label>
                 <label className="text-xs text-muted-foreground space-y-1 block">Tags
-                  <Input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="a,b,c" />
+                  <Input value={tags.value} onChange={(e) => tags.set(e.target.value)} placeholder="a,b,c" />
                 </label>
               </div>
               <div className="flex items-center gap-3">
@@ -183,14 +210,14 @@ function Editor({ data, vocab, onChanged, onDeleted, warnings, setWarnings, erro
               <CardTitle className="text-sm">Body</CardTitle>
               {editBody
                 ? <div className="flex gap-2">
-                    <Button size="sm" variant="ghost" onClick={() => { setBody(node.body ?? ''); setEditBody(false) }}>Cancel</Button>
-                    <Button size="sm" disabled={run.isPending} onClick={() => update({ body })}>Save</Button>
+                    <Button size="sm" variant="ghost" onClick={() => { body.discard(); setEditBody(false) }}>Cancel</Button>
+                    <Button size="sm" disabled={run.isPending} onClick={saveBody}>Save</Button>
                   </div>
                 : <Button size="sm" variant="ghost" onClick={() => setEditBody(true)}>Edit</Button>}
             </CardHeader>
             <CardContent>
               {editBody
-                ? <Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={10} className="font-mono text-xs" />
+                ? <Textarea value={body.value} onChange={(e) => body.set(e.target.value)} rows={10} className="font-mono text-xs" />
                 : node.body ? <Markdown>{node.body}</Markdown> : <p className="text-sm text-muted-foreground">No body.</p>}
             </CardContent>
           </Card>
@@ -201,7 +228,7 @@ function Editor({ data, vocab, onChanged, onDeleted, warnings, setWarnings, erro
               <Button size="sm" variant="ghost" disabled={run.isPending} onClick={saveProps}>Save</Button>
             </CardHeader>
             <CardContent className="space-y-1">
-              <Textarea value={props} onChange={(e) => setProps(e.target.value)} rows={Math.min(14, Math.max(4, props.split('\n').length))} className="font-mono text-xs" />
+              <Textarea value={props.value} onChange={(e) => props.set(e.target.value)} rows={Math.min(14, Math.max(4, props.value.split('\n').length))} className="font-mono text-xs" />
               {propsError && <div className="text-xs text-destructive">{propsError}</div>}
             </CardContent>
           </Card>
