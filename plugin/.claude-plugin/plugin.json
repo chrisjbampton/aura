@@ -1,6 +1,6 @@
 {
   "name": "aura",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Aura: a graph of work shared by you and your AI agents. Adds the Aura MCP server, /aura:workitem, /aura:update, /aura:handover, and the Aura team: /aura:orchestrate plus designer, architect, developer, reviewer and integrator agents that each project extends or replaces through .aura/project.json.",
   "author": { "name": "Aura" }
 }
