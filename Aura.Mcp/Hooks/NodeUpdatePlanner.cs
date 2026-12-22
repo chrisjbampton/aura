@@ -1,3 +1,4 @@
+// Responsibility: deciding what an Agent tool call changes in Aura.
 namespace Aura.Mcp.Hooks;
 
 /// <summary>A change to make to one node. <see cref="OnlyIfOpen"/>: skip it if the node is closed or already there.</summary>
@@ -23,7 +24,19 @@ internal static class NodeUpdatePlanner
         return [];
     }
 
-    /// <summary>Whether a node in this status may be marked started: never reopen closed work or repeat a start.</summary>
-    public static bool CanStart(string? status, IReadOnlySet<string> closedStatuses) =>
-        status is null || (!status.Equals(Started, StringComparison.OrdinalIgnoreCase) && !closedStatuses.Contains(status));
+    /// <summary>
+    /// Whether a node may be marked started: never reopen closed work or repeat a start, take a proposal out of
+    /// triage, or take what is waiting on the person (tagged "user") off their list.
+    /// </summary>
+    public static bool CanStart(string? status, string? tags, IReadOnlySet<string> closedStatuses)
+    {
+        if (status is null) return true;
+        if (Is(Started) || Is("Proposed") || closedStatuses.Contains(status)) return false;
+        return !((Is("Waiting") || Is("Escalated")) && IsForPerson(tags));
+
+        bool Is(string other) => status.Equals(other, StringComparison.OrdinalIgnoreCase);
+    }
+
+    static bool IsForPerson(string? tags) =>
+        (tags ?? "").Split(',', StringSplitOptions.TrimEntries).Contains("user", StringComparer.OrdinalIgnoreCase);
 }

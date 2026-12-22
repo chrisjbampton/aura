@@ -9,7 +9,7 @@ check() { # check <name> <expected-substring> <actual>
     if [[ "$3" == *"$2"* ]]; then echo "ok   $1"; else echo "FAIL $1"; echo "     expected to contain: $2"; echo "     got: ${3:0:400}"; fail=1; fi
 }
 get()  { curl -s "$base/api/nodes/$1"; }
-make() { curl -s -X POST "$base/api/nodes" -H 'Content-Type: application/json' -d "$(printf '{"type":"task","title":"hook test","key":"%s","status":"%s"}' "$1" "$2")" >/dev/null; }
+make() { curl -s -X POST "$base/api/nodes" -H 'Content-Type: application/json' -d "$(printf '{"type":"task","title":"hook test","key":"%s","status":"%s","tags":"%s"}' "$1" "$2" "${3:-}")" >/dev/null; }
 # hook <event> <work item> <agent node> [tool_response json] [url]; prints "<exit code>:<output>"
 hook() {
     local response="" out
@@ -34,6 +34,12 @@ check "background agent id"      '"agentId":"a-background"'  "$(get "$run-A")"
 hook PreToolUse "$run-DONE" "$run-NOPE" >/dev/null
 check "done work is not reopened" '"status":"Done"'          "$(get "$run-DONE")"
 check "missing node not created" 'not found'                 "$(get "$run-NOPE")"
+
+make "$run-PROP" Proposed; make "$run-ASK" Waiting user; make "$run-ESC" Escalated user
+hook PreToolUse "$run-PROP" "$run-ASK" >/dev/null; hook PreToolUse "$run-ESC" "$run-NOPE" >/dev/null
+check "proposed left for triage"   '"status":"Proposed"'     "$(get "$run-PROP")"
+check "person's question kept"     '"status":"Waiting"'      "$(get "$run-ASK")"
+check "person's escalation kept"   '"status":"Escalated"'    "$(get "$run-ESC")"
 
 check "server down exits 0"      "0:"                        "$(hook PreToolUse "$run-W" "$run-A" "" http://localhost:1)"
 check "bad input exits 0"        "0:"                        "$(out=$(echo 'not json' | "$mcp" hook 2>&1); echo "$?:$out")"

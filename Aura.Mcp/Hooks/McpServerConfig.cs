@@ -1,3 +1,4 @@
+// Responsibility: reading how the plugin's .mcp.json starts the MCP server.
 using System.Text.Json;
 
 namespace Aura.Mcp.Hooks;

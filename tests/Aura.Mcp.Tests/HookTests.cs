@@ -1,3 +1,4 @@
+// Responsibility: unit tests for the hook command.
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -105,9 +106,22 @@ public class NodeUpdatePlannerTests
     [InlineData("inprogress", false)]
     [InlineData("done", false)]
     [InlineData("Failed", false)]
+    [InlineData("proposed", false)]
+    [InlineData("Waiting", true)]
+    [InlineData("Escalated", true)]
     public void Only_open_work_that_has_not_started_is_started(string? status, bool expected) =>
-        Assert.Equal(expected, NodeUpdatePlanner.CanStart(status,
-            new HashSet<string>(["Done", "Failed"], StringComparer.OrdinalIgnoreCase)));
+        Assert.Equal(expected, CanStart(status, null));
+
+    [Theory]
+    [InlineData("Waiting", "user", false)]
+    [InlineData("Escalated", "gate, User", false)]
+    [InlineData("Waiting", "gate,superuser", true)]
+    [InlineData("Pending", "user", true)]
+    public void What_waits_on_the_person_stays_on_their_list(string status, string tags, bool expected) =>
+        Assert.Equal(expected, CanStart(status, tags));
+
+    static bool CanStart(string? status, string? tags) => NodeUpdatePlanner.CanStart(status, tags,
+        new HashSet<string>(["Done", "Failed"], StringComparer.OrdinalIgnoreCase));
 }
 
 public class AgentHookTests

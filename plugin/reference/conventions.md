@@ -96,8 +96,8 @@ The web UI's **Agentic work** and **Agents** pages are drawn from these conventi
   Aura agent node: <KEY>
   ```
 
-  The plugin's hooks read them when the Agent tool is called: both nodes are set `InProgress` (unless closed or already
-  `InProgress`), and the agent's id is written to the agent node's `agentId`. Create the agent node first. A foreground
+  The plugin's hooks read them when the Agent tool is called: both nodes are set `InProgress` (unless closed, already
+  `InProgress`, `Proposed`, or `Waiting`/`Escalated` and tagged `user`), and the agent's id is written to the agent node's `agentId`. Create the agent node first. A foreground
   agent's id arrives only when it finishes; a background agent's arrives at launch. If Aura is down the hooks do nothing
   and say nothing (they log to `aura-hook.log` in the temp folder).
 - **Context** is guidance for whoever works a node: `properties.context`, a markdown string, on any node. What an agent
