@@ -38,11 +38,14 @@ public static class NodeTools
         [Description("Only nodes updated after this UTC timestamp (ISO 8601).")] string? updatedSince = null,
         [Description("Include body and properties.")] bool? full = null,
         [Description("Sort order: default is priority then created. 'updated' = most recently updated first.")] string? sort = null,
-        [Description("Max results (default 200, max 1000).")] int? limit = null)
+        [Description("Max results (default 200, max 1000).")] int? limit = null,
+        [Description("Include each node's ancestors, nearest first, up to its workstream or project.")] bool? ancestors = null,
+        [Description("Include the latest event each node authored (author = its key) on itself or the work it is under - e.g. an agent's last comment.")] bool? authoredEvent = null)
         => Get(http, "/api/nodes" + Query(("type", type), ("status", status), ("excludeStatus", excludeStatus), ("tag", tag), ("q", q),
             ("sourceType", sourceType), ("sourceId", sourceId), ("syncedBefore", syncedBefore), ("parent", parent), ("roots", Flag(roots)),
             ("rel", rel), ("of", of), ("dir", dir), ("includeClosed", Flag(includeClosed)), ("includeSnoozed", Flag(includeSnoozed)),
-            ("snoozedOnly", Flag(snoozedOnly)), ("updatedSince", updatedSince), ("full", Flag(full)), ("sort", sort), ("limit", limit?.ToString())));
+            ("snoozedOnly", Flag(snoozedOnly)), ("updatedSince", updatedSince), ("full", Flag(full)), ("sort", sort), ("limit", limit?.ToString()),
+            ("ancestors", Flag(ancestors)), ("authoredEvent", Flag(authoredEvent))));
 
     [McpServerTool(Name = "get_node"), Description("Get one node in full: fields, properties, relations in both directions (with the other node's key/type/title/status), and recent events (newest first). The returned 'version' can be passed to update_node as expectedVersion.")]
     public static Task<JsonElement> GetNode(
@@ -138,19 +141,20 @@ public static class NodeTools
             ? Delete(http, $"/api/nodes/{Uri.EscapeDataString(key)}/edges" + Query(("type", type), ("target", target)))
             : Post(http, $"/api/nodes/{Uri.EscapeDataString(key)}/edges", new { type, target, createdBy });
 
-    [McpServerTool(Name = "add_link"), Description("Attach an external reference (PR, Slack thread, email, meeting, doc, Datadog query…) to a node. Creates a reference node of the given type, de-duplicated on sourceType+sourceId (so one PR can hang off several nodes), and relates it with 'links'. Idempotent.")]
+    [McpServerTool(Name = "add_link"), Description("Attach an external reference (PR, Slack thread, email, meeting, doc, Datadog query…) to a node. Creates a reference node of the given type, de-duplicated on sourceType+sourceId (so one PR can hang off several nodes), and relates it with 'links'. Idempotent. Use type 'doc' or 'link' with a kind for an artifact you produced.")]
     public static Task<JsonElement> AddLink(
         HttpClient http,
         [Description("The node to attach it to (key or id).")] string key,
         [Description("Reference type: pr, slack, email, meeting, doc, datadog, link, or any other.")] string type,
         [Description("Human-readable title, e.g. 'PR #123: Fix partition key'.")] string title,
-        [Description("URL of the item.")] string? url = null,
+        [Description("URL of the item, or the full path of a local file.")] string? url = null,
         [Description("Source system. Defaults to the type.")] string? sourceType = null,
         [Description("Stable id for de-duplication, e.g. 'org/repo#123' or a Slack message ts. Defaults to the url.")] string? sourceId = null,
         [Description("Status of the reference, e.g. Open, Merged (for a pr).")] string? status = null,
         [Description("Relation type used to attach it. Default 'links'.")] string? relation = null,
-        [Description("Who added it — session id or 'chris'.")] string? author = null)
-        => Post(http, $"/api/nodes/{Uri.EscapeDataString(key)}/links", new { type, title, url, sourceType, sourceId, status, relation, author });
+        [Description("Who added it — session id or 'chris'.")] string? author = null,
+        [Description("What sort of artifact it is, e.g. review-page, design-note, screenshot, contact-sheet, report, log.")] string? kind = null)
+        => Post(http, $"/api/nodes/{Uri.EscapeDataString(key)}/links", new { type, title, url, sourceType, sourceId, status, relation, author, kind });
 
     [McpServerTool(Name = "move_node"), Description("Re-parent and/or reorder a node, like dragging it in the UI. parentKey = the new parent (omit for top level). beforeKey = the sibling to insert ahead of (omit for the end). Earlier = higher in the list. Refuses moves that would create a cycle. Top-level nodes have no manual order.")]
     public static Task<JsonElement> MoveNode(
@@ -166,8 +170,13 @@ public static class NodeTools
         [Description("Root node (key or id).")] string key,
         [Description("How many levels down (default 3, max 10).")] int? depth = null,
         [Description("Relation to follow (default 'parent').")] string? relation = null,
-        [Description("Include nodes in closed statuses.")] bool? includeClosed = null)
-        => Get(http, $"/api/nodes/{Uri.EscapeDataString(key)}/tree" + Query(("depth", depth?.ToString()), ("relation", relation), ("includeClosed", Flag(includeClosed))));
+        [Description("Include nodes in closed statuses.")] bool? includeClosed = null,
+        [Description("Include body, properties, tags and timestamps.")] bool? full = null,
+        [Description("Include each node's relations in both directions, as get_node returns them.")] bool? edges = null,
+        [Description("Include each node's most recent event.")] bool? lastEvent = null,
+        [Description("Max nodes (default 500, max 5000).")] int? limit = null)
+        => Get(http, $"/api/nodes/{Uri.EscapeDataString(key)}/tree" + Query(("depth", depth?.ToString()), ("relation", relation), ("includeClosed", Flag(includeClosed)),
+            ("full", Flag(full)), ("edges", Flag(edges)), ("lastEvent", Flag(lastEvent)), ("limit", limit?.ToString())));
 
     [McpServerTool(Name = "get_counts"), Description("Counts of nodes by type and status, plus which statuses count as closed. Also shows the types and statuses actually in use.")]
     public static Task<JsonElement> GetCounts(HttpClient http) => Get(http, "/api/nodes/counts");

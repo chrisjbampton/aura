@@ -73,6 +73,7 @@ public static class VocabEndpoints
             ("story", "A user-facing piece of work"), ("task", "A unit of work"), ("defect", "A defect to investigate and fix"),
             ("bug-fix", "A bug to fix"), ("investigation", "Open-ended investigation"), ("pr-review", "A PR to review"),
             ("escalation", "A question or issue waiting on a person"),
+            ("agent", "Reference: an AI agent working on its parent work item"),
             ("pr", "Reference: a pull request"), ("slack", "Reference: a Slack thread"), ("email", "Reference: an email"),
             ("meeting", "Reference: a meeting"), ("doc", "Reference: a document"), ("datadog", "Reference: a Datadog query or dashboard"),
             ("link", "Reference: any other link"),

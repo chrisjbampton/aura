@@ -14,7 +14,7 @@ public static class SettingsEndpoints
         g.MapPut("", PutSettings);
     }
 
-    record SettingsRequest(string? WorkItemsRoot = null, string? ArchiveRoot = null);
+    record SettingsRequest(string? WorkItemsRoot = null, string? ArchiveRoot = null, string[]? PreviewRoots = null);
 
     static async Task<IResult> GetSettings(AuraDbContext db, IConfiguration config)
     {
@@ -26,7 +26,8 @@ public static class SettingsEndpoints
                 workItemsRoot = roots.WorkItems ?? "",
                 archiveRoot = roots.Archive ?? "",
                 workItemsExists = roots.WorkItems != null && Directory.Exists(roots.WorkItems),
-                archiveIsDefault = !await db.Settings.AnyAsync(s => s.Key == DocsSettings.ArchiveKey && s.Value != null && s.Value != "")
+                archiveIsDefault = !await db.Settings.AnyAsync(s => s.Key == DocsSettings.ArchiveKey && s.Value != null && s.Value != ""),
+                previewRoots = await DocumentPreview.LoadRootsAsync(db)
             },
             // Read-only: these are set outside the UI (they need a restart).
             runtime = new
@@ -39,12 +40,15 @@ public static class SettingsEndpoints
         });
     }
 
-    /// <summary>Sets the docs folders. A null field is left alone; an empty string clears it.</summary>
+    /// <summary>Sets the docs folders. A null field is left alone; an empty string (or empty list) clears it.</summary>
     static async Task<IResult> PutSettings(AuraDbContext db, IConfiguration config, SettingsRequest req)
     {
         if (DocsSettings.Validate(req.WorkItemsRoot, mustExist: true) is { } e1) return Results.BadRequest(new { error = e1 });
         // The archive folder is created on first use, so it need not exist yet.
         if (DocsSettings.Validate(req.ArchiveRoot, mustExist: false) is { } e2) return Results.BadRequest(new { error = e2 });
+
+        foreach (var root in req.PreviewRoots ?? [])
+            if (DocsSettings.Validate(root, mustExist: true) is { } e3) return Results.BadRequest(new { error = e3 });
 
         async Task Set(string key, string? value)
         {
@@ -56,6 +60,7 @@ public static class SettingsEndpoints
         }
         await Set(DocsSettings.WorkItemsKey, req.WorkItemsRoot);
         await Set(DocsSettings.ArchiveKey, req.ArchiveRoot);
+        await Set(DocumentPreview.RootsKey, req.PreviewRoots == null ? null : DocumentPreview.Serialize(req.PreviewRoots));
         await db.SaveChangesAsync();
         return await GetSettings(db, config);
     }

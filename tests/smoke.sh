@@ -17,6 +17,7 @@ check "ui is served"      '<div id="root">'              "$(get /)"
 check "spa fallback"      '<div id="root">'              "$(get /nodes/does-not-matter)"
 check "settings"          '"runtime"'                    "$(get /api/settings)"
 check "vocabulary seeded" '"statuses"'                   "$(get /api/vocab)"
+check "agent type seeded" '"value":"agent"'              "$(get /api/vocab?kind=type)"
 
 # Bodies are built here, not inline in "$(send ...)": bash 3.2 (macOS /bin/bash) brace-expands a
 # double-quoted {\"a\":...,\"b\":...} inside $( ) and calls send once per fragment.
@@ -43,6 +44,44 @@ check "import refuses populated db" 'already has nodes' "$(curl -s -X POST "$bas
 check "settings rejects relative path" 'absolute'        "$(send PUT /api/settings '{"workItemsRoot":"relative/path"}')"
 check "traversal blocked" '400'                          "$(curl -s -o /dev/null -w '%{http_code}' --path-as-is "$base/api/files/workitems/x/..%2f..%2fetc%2fpasswd")"
 
+# Work views: tree flags, and the agent context on the list.
+body_a=$(printf '{"type":"agent","title":"agent","key":"%s-A","status":"InProgress","parentKey":"%s-C"}' "$run" "$run")
+body_e=$(printf '{"text":"working on it","author":"%s-A"}' "$run")
+body_l=$(printf '{"type":"doc","title":"%s note","url":"http://example.invalid/%s","kind":"design-note"}' "$run" "$run")
+check "create agent"      "\"key\":\"$run-A\""           "$(send POST /api/nodes "$body_a")"
+send POST /api/nodes/$run-C/events "$body_e" >/dev/null
+check "add artifact"      '"linked":true'                "$(send POST /api/nodes/$run-C/links "$body_l")"
+tree=$(get "/api/nodes/$run-P/tree?includeClosed=true&full=true&edges=true&lastEvent=true")
+check "tree edges carry artifact kind" '"kind":"design-note"' "$tree"
+check "tree has last event" '"lastEvent":{'              "$tree"
+check "tree default is unchanged" '"children":[{"id"'    "$(get "/api/nodes/$run-P/tree?includeClosed=true")"
+[[ "$(get "/api/nodes/$run-P/tree?includeClosed=true")" == *'"edges"'* ]] && { echo "FAIL tree default has no edges"; fail=1; }
+agents=$(get "/api/nodes?type=agent&status=InProgress&ancestors=true&authoredEvent=true")
+check "agent ancestors"   "\"ancestors\":[{\"key\":\"$run-C\"" "$agents"
+check "agent authored event" '"text":"working on it"'    "$agents"
+
+# Document preview: only files under an allowed root are served.
+tmp=$(mktemp -d); mkdir "$tmp/allowed" "$tmp/outside"
+printf '# Preview me\n' > "$tmp/allowed/note.md"; printf 'secret\n' > "$tmp/outside/secret.md"
+printf 'x' > "$tmp/allowed/run.exe"; head -c 11000000 /dev/zero > "$tmp/allowed/huge.png"
+native() { if command -v cygpath >/dev/null; then cygpath -m "$1"; else echo "$1"; fi; }
+root=$(native "$tmp/allowed"); out=$(native "$tmp/outside")
+previous=$(get /api/settings | sed -n 's/.*"previewRoots":\(\[[^]]*\]\).*/\1/p')
+body_r=$(printf '{"previewRoots":["%s"]}' "$root")
+preview() { curl -s -w ' %{http_code}' -G "$base/api/preview" --data-urlencode "path=$1"; }
+check "preview root saved" 'allowed'                     "$(send PUT /api/settings "$body_r")"
+check "preview serves markdown" '# Preview me'           "$(preview "$root/note.md")"
+check "preview refuses traversal" '400'                  "$(preview "$root/../outside/secret.md")"
+check "preview refuses outside root" '403'               "$(preview "$out/secret.md")"
+check "preview refuses relative path" '400'              "$(preview "note.md")"
+check "preview refuses other types" '415'                "$(preview "$root/run.exe")"
+check "preview refuses large files" '413'                "$(preview "$root/huge.png")"
+check "preview missing file" '404'                       "$(preview "$root/nope.md")"
+send PUT /api/settings "{\"previewRoots\":${previous:-[]}}" >/dev/null
+rm -rf "$tmp"
+
+ref=$(get "/api/nodes?type=doc&q=$run&includeClosed=true" | sed -n 's/.*"key":"\([^"]*\)".*/\1/p')
+send DELETE /api/nodes/$ref >/dev/null; send DELETE /api/nodes/$run-A >/dev/null
 send DELETE /api/nodes/$run-C >/dev/null; send DELETE /api/nodes/$run-P >/dev/null
 check "cleanup"           'not found'                    "$(get /api/nodes/$run-P)"
 

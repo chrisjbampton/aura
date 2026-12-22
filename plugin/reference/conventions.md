@@ -64,6 +64,21 @@ close them too; if yes, repeat with `cascadeDescendants=true`.
 
 A status change is logged as an event automatically; `note` adds context to it.
 
+## Agents and artifacts
+
+The web UI's **Agents** page and a workstream's **work view** are drawn from these conventions.
+
+- Work is `workstream` → `epic` → `story` / `task` through `parent`; dependencies are `blocked-by`. Tag a task `gate` when
+  it needs a person's approval or a test run before what follows.
+- Each running AI agent is a node of type `agent` whose **parent is the work item it is working on** (a helper's parent is
+  the agent that started it). Properties, all optional strings: `role`, `model`, `agentId`, `worktree`, `branch`,
+  `startedAt`, `endedAt`, `result`. Status `InProgress` while running, then `Done` or `Failed`.
+- An agent comments on its **work item** with `add_event(..., author=<agent node key>)`. Comment at least every 20 minutes:
+  the Agents page flags an agent that has been quiet longer.
+- Something an agent produced is an artifact: `add_link(key, type="doc" or "link", title, url, kind=…)`, where `url` is an
+  `http(s)` address or a file's full path and `kind` is e.g. `review-page`, `design-note`, `screenshot`, `contact-sheet`,
+  `report`, `log`. Markdown and images preview in the web UI when they are under an allowed document root (Settings).
+
 ## Syncing with an external system
 
 A node that mirrors an external item records where it came from: `sourceType` + `sourceId` (unique together). **One node

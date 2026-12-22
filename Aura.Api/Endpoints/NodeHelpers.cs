@@ -120,22 +120,26 @@ public static class NodeHelpers
 
     // ---- shaping ----------------------------------------------------------------------------------------
 
-    public static object Summary(Node n, string? parentKey, DateTime now) => new
+    public static object Summary(Node n, string? parentKey, DateTime now, NodeContext? context = null) => new
     {
         n.Id, n.Key, n.Type, n.Title, n.Status, n.Priority, n.Tags,
         n.SourceType, n.SourceId, n.SyncedAt, n.SnoozedUntil,
         snoozed = n.SnoozedUntil > now,
         parent = parentKey,
+        ancestors = context?.Ancestors,
+        authoredEvent = context?.AuthoredEvent,
         n.CreatedAt, n.UpdatedAt, version = Version(n)
     };
 
-    public static object Full(Node n, string? parentKey, DateTime now) => new
+    public static object Full(Node n, string? parentKey, DateTime now, NodeContext? context = null) => new
     {
         n.Id, n.Key, n.Type, n.Title, n.Status, n.Priority, n.Tags, n.Body,
         n.SourceType, n.SourceId, n.SyncedAt, n.SnoozedUntil,
         snoozed = n.SnoozedUntil > now,
         parent = parentKey,
         properties = ParseProperties(n.Properties),
+        ancestors = context?.Ancestors,
+        authoredEvent = context?.AuthoredEvent,
         n.CreatedAt, n.UpdatedAt, version = Version(n)
     };
 

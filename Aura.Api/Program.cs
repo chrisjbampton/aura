@@ -92,6 +92,7 @@ try
     app.MapSettingsEndpoints();
     app.MapTransferEndpoints();
     app.MapFileEndpoints();
+    app.MapPreviewEndpoints();
     app.MapFallbackToFile("index.html");
     await app.RunAsync();
 }

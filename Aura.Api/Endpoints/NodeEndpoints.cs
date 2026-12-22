@@ -19,7 +19,7 @@ public static class NodeEndpoints
         g.MapGet("/{keyOrId}", GetNode);
         g.MapPut("/{keyOrId}", UpdateNode);
         g.MapDelete("/{keyOrId}", DeleteNode);
-        g.MapGet("/{keyOrId}/tree", GetTree);
+        g.MapGet("/{keyOrId}/tree", NodeTreeEndpoint.GetTree);
         g.MapPost("/{keyOrId}/events", AddEvent);
         g.MapPost("/{keyOrId}/links", AddLink);
     }
@@ -34,7 +34,8 @@ public static class NodeEndpoints
         string? sourceType = null, string? sourceId = null, string? syncedBefore = null,
         string? parent = null, bool roots = false, string? rel = null, string? of = null, string dir = "out",
         bool includeClosed = false, bool includeSnoozed = false, bool snoozedOnly = false,
-        string? updatedSince = null, bool full = false, string? sort = null, int limit = 200)
+        string? updatedSince = null, bool full = false, string? sort = null, int limit = 200,
+        bool ancestors = false, bool authoredEvent = false)
     {
         var now = DateTime.UtcNow;
         IQueryable<Node> query = db.Nodes.AsNoTracking();
@@ -130,13 +131,14 @@ public static class NodeEndpoints
             nodes = nodes.OrderBy(n => rankByNode[n.Id]).ThenBy(n => n.CreatedAt).ToList();
 
         var parentKeys = await ParentKeysAsync(db, nodes.Select(n => n.Id).ToList());
+        var context = await NodeListContext.LoadAsync(db, nodes, ancestors, authoredEvent);
         return Results.Ok(new
         {
             count = nodes.Count,
             truncated = truncated ? true : (bool?)null,
             nodes = nodes.Select(n => full
-                ? Full(n, parentKeys.GetValueOrDefault(n.Id), now)
-                : Summary(n, parentKeys.GetValueOrDefault(n.Id), now))
+                ? Full(n, parentKeys.GetValueOrDefault(n.Id), now, context.GetValueOrDefault(n.Id))
+                : Summary(n, parentKeys.GetValueOrDefault(n.Id), now, context.GetValueOrDefault(n.Id)))
         });
     }
 
@@ -145,24 +147,17 @@ public static class NodeEndpoints
     static async Task<object> DetailAsync(AuraDbContext db, Node node, int eventLimit)
     {
         var now = DateTime.UtcNow;
-        var outEdges = await db.Edges.AsNoTracking().Where(e => e.FromId == node.Id)
-            .OrderBy(e => e.Type).ThenBy(e => e.Rank)
-            .Select(e => new { e.Type, e.Rank, key = e.To.Key, nodeType = e.To.Type, title = e.To.Title, status = e.To.Status })
-            .ToListAsync();
-        var inEdges = await db.Edges.AsNoTracking().Where(e => e.ToId == node.Id)
-            .OrderBy(e => e.Type).ThenBy(e => e.Rank)
-            .Select(e => new { e.Type, e.Rank, key = e.From.Key, nodeType = e.From.Type, title = e.From.Title, status = e.From.Status })
-            .ToListAsync();
+        var edges = (await NodeGraphQueries.EdgesAsync(db, [node.Id]))[node.Id];
         var eventCount = await db.Events.CountAsync(e => e.NodeId == node.Id);
         var events = await db.Events.AsNoTracking().Where(e => e.NodeId == node.Id)
             .OrderByDescending(e => e.At).ThenByDescending(e => e.Id).Take(eventLimit)
             .Select(e => new { e.Id, e.Kind, e.Text, e.Author, e.At }).ToListAsync();
 
-        var parentKey = outEdges.FirstOrDefault(e => e.Type == ParentType)?.key;
+        var parentKey = edges.Out.FirstOrDefault(e => e.Type == ParentType)?.Key;
         return new
         {
             node = Full(node, parentKey, now),
-            edges = new { @out = outEdges, @in = inEdges },
+            edges,
             events,
             eventCount
         };
@@ -548,7 +543,16 @@ public static class NodeEndpoints
     // ---- links (reference nodes) -----------------------------------------------------------------------
 
     record AddLinkRequest(string Type, string Title, string? Url = null, string? SourceType = null, string? SourceId = null,
-        string? Status = null, string? Relation = null, string? Author = null);
+        string? Status = null, string? Relation = null, string? Author = null, string? Kind = null);
+
+    /// <summary>The reference's own properties: where it points and what sort of artifact it is.</summary>
+    static string? ReferenceProperties(string? existing, AddLinkRequest req)
+    {
+        var patch = new Dictionary<string, string>();
+        if (req.Url != null) patch["url"] = req.Url;
+        if (!string.IsNullOrWhiteSpace(req.Kind)) patch["kind"] = req.Kind.Trim();
+        return patch.Count == 0 ? existing : MergeProperties(existing, JsonSerializer.SerializeToElement(patch));
+    }
 
     static async Task<IResult> AddLink(AuraDbContext db, string keyOrId, AddLinkRequest req)
     {
@@ -584,7 +588,7 @@ public static class NodeEndpoints
             {
                 Key = "tmp-" + Guid.NewGuid().ToString("N"), Type = type, Title = req.Title.Trim(), Status = status,
                 SourceType = sourceType, SourceId = sourceId,
-                Properties = req.Url != null ? MergeProperties(null, JsonSerializer.SerializeToElement(new { url = req.Url })) : null
+                Properties = ReferenceProperties(null, req)
             };
             db.Nodes.Add(refNode);
             await db.SaveChangesAsync();
@@ -595,7 +599,7 @@ public static class NodeEndpoints
         {
             refNode.Title = req.Title.Trim();
             if (status != null) refNode.Status = status;
-            if (req.Url != null) refNode.Properties = MergeProperties(refNode.Properties, JsonSerializer.SerializeToElement(new { url = req.Url }));
+            refNode.Properties = ReferenceProperties(refNode.Properties, req);
             refNode.UpdatedAt = DateTime.UtcNow;
         }
 
@@ -631,62 +635,5 @@ public static class NodeEndpoints
         var totals = all.GroupBy(n => n.Status ?? "(none)").ToDictionary(g => g.Key, g => g.Count());
         totals["total"] = all.Count;
         return Results.Ok(new { byType, totals, closedStatuses = (await ClosedStatusesAsync(db)).Order() });
-    }
-
-    // ---- tree -------------------------------------------------------------------------------------------
-
-    static async Task<IResult> GetTree(AuraDbContext db, string keyOrId, int depth = 3, string relation = ParentType,
-        bool includeClosed = false)
-    {
-        var root = await FindAsync(db, keyOrId);
-        if (root == null) return Results.NotFound(new { error = $"Node '{keyOrId}' not found" });
-        depth = Math.Clamp(depth, 1, 10);
-        const int maxNodes = 500;
-
-        // Children are the nodes whose <relation> edge points at their parent. Load the edges once, walk in memory.
-        var edges = await db.Edges.AsNoTracking().Where(e => e.Type == relation).ToListAsync();
-        var childrenOf = edges.GroupBy(e => e.ToId).ToDictionary(g => g.Key, g => g.OrderBy(e => e.Rank).Select(e => e.FromId).ToList());
-
-        var wanted = new List<(int Id, int Depth)>();
-        var seen = new HashSet<int> { root.Id };
-        var queue = new Queue<(int Id, int Depth)>();
-        queue.Enqueue((root.Id, 0));
-        while (queue.Count > 0 && wanted.Count < maxNodes)
-        {
-            var (id, d) = queue.Dequeue();
-            if (d >= depth || !childrenOf.TryGetValue(id, out var kids)) continue;
-            foreach (var kid in kids.Where(seen.Add))
-            {
-                wanted.Add((kid, d + 1));
-                queue.Enqueue((kid, d + 1));
-            }
-        }
-
-        var ids = wanted.Select(w => w.Id).ToList();
-        var nodes = await db.Nodes.AsNoTracking().Where(n => ids.Contains(n.Id)).ToDictionaryAsync(n => n.Id);
-        HashSet<string> closed = includeClosed ? new(StringComparer.OrdinalIgnoreCase) : await ClosedStatusesAsync(db);
-        var now = DateTime.UtcNow;
-
-        object Build(int id)
-        {
-            var n = nodes[id];
-            var kids = (childrenOf.GetValueOrDefault(id) ?? [])
-                .Where(k => nodes.TryGetValue(k, out var kn) && (kn.Status == null || !closed.Contains(kn.Status)))
-                .Select(Build).ToList();
-            return new
-            {
-                n.Id, n.Key, n.Type, n.Title, n.Status, n.Priority, snoozed = n.SnoozedUntil > now,
-                children = kids.Count > 0 ? kids : null
-            };
-        }
-
-        var rootKids = (childrenOf.GetValueOrDefault(root.Id) ?? [])
-            .Where(k => nodes.TryGetValue(k, out var kn) && (kn.Status == null || !closed.Contains(kn.Status)))
-            .Select(Build).ToList();
-        return Results.Ok(new
-        {
-            root = new { root.Id, root.Key, root.Type, root.Title, root.Status, root.Priority },
-            relation, depth, truncated = wanted.Count >= maxNodes ? true : (bool?)null, children = rootKids
-        });
     }
 }
