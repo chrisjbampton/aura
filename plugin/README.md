@@ -9,6 +9,8 @@ Adds Aura (a graph of work shared by you and your AI agents) to Claude Code:
 - **`/aura:update [KEY]`**: a quick, cheap checkpoint that writes the current stage, next step, blockers and a short
   progress note to the Aura node(s); meant to be run regularly during a session;
 - **`/aura:handover [KEY]`**: write a `handover.md` so a fresh session can pick the work up;
+- **hooks** on the Agent tool: a brief with the lines `Aura work item: KEY` and `Aura agent node: KEY` marks those
+  nodes `InProgress` and records the agent's id (`aura-mcp hook`; see `reference/conventions.md`);
 - reference docs the skills use: Aura conventions, the work-item overview format, and starter playbooks for stories,
   bug fixes, escalations and post-merge tidy-up (`reference/`).
 

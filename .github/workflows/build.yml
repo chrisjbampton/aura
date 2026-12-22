@@ -26,6 +26,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 10.0.x }
 
+      - name: Unit tests
+        run: dotnet test tests/Aura.Mcp.Tests
+
       - name: Package
         run: ./package.sh ${{ matrix.rid }}
 
@@ -43,6 +46,10 @@ jobs:
       - name: API smoke test
         if: matrix.smoke
         run: tests/smoke.sh http://localhost:5100
+
+      - name: Hook end-to-end test
+        if: matrix.smoke
+        run: tests/hook.sh run/aura-*/mcp/aura-mcp${{ matrix.exe }} http://localhost:5100
 
       - name: Server log
         if: failure() && matrix.smoke

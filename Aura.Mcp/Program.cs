@@ -3,6 +3,9 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Serilog;
 
+// The plugin's Claude Code hooks: a one-shot command, so nothing of the MCP server is started for it.
+if (args is ["hook", .. var hookArgs]) return await Aura.Mcp.Hooks.HookCommand.RunAsync(hookArgs);
+
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Information()
     .WriteTo.File(
@@ -35,3 +38,4 @@ builder.Services
     .WithToolsFromAssembly();
 
 await builder.Build().RunAsync();
+return 0;

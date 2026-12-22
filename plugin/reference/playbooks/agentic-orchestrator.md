@@ -30,7 +30,15 @@ Do this before refreshing the heartbeat, which marks the answers as picked up.
 
 ## 4. Continue the plan
 Take what is ready (`get_tree(<KEY>)`: Pending, nothing open in `blocked-by`), give each agent its work item key and its
-own agent node key, and record it as the conventions describe. A brief tells the agent to read `get_context(<item>)` at
+own agent node key, and record it as the conventions describe. Create the agent node, then put these two lines, each on its
+own line, in **every** brief (helpers' briefs too), so the plugin's hooks mark both started and record the agent's id:
+
+```
+Aura work item: <KEY>
+Aura agent node: <KEY>
+```
+
+A brief also tells the agent to read `get_context(<item>)` at
 the start and at each milestone, to comment as itself, and never to write `context`.
 
 **Needing the person:** set the item `Waiting` with `properties.waitingOn` (the question), and `options` and
