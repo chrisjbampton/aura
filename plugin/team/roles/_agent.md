@@ -46,8 +46,9 @@ spec a `question` with the same `options` and `recommended` as the Aura item.
 - **Findings:** a defect in the story being worked is a fix round on that story (a checklist in its node). Anything
   else small goes as a line in the feature's follow-ups story. Only genuinely new work (a refactor, a system or product
   change, a bug or flaky test that isn't this feature's) gets its own node: check for an existing proposal first, then
-  create it under the feature epic with status `Proposed` and the property `proposedBy` (your agent node key), and
-  carry on. A proposal never blocks you.
+  create it under the scope's **Proposals** node with status `Proposed` and the property `proposedBy` (your agent node
+  key), and carry on. A proposal never blocks you. That node is `<scope key>-proposals`: `create_node` it first
+  (`type="epic"`, `title="Proposals"`, `status="Active"`, `parentKey` = the scope); if it exists you get it back.
 - **Never:** change another agent's item, move, re-parent or delete nodes (your own agent node is the exception), or
   create a node without a `parentKey`.
 

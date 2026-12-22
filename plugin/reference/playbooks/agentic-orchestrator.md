@@ -42,6 +42,8 @@ Before refreshing the heartbeat (which marks answers as picked up):
   behaviours into a story made from one), merge into a duplicate, drop (`Done`, with a note why), or put them to the
   person in one question. Items with `imported: "jira"` (the ticket's child issues, brought in by `/aura:agentic`) are
   not sorted here: they are placed when their goal is laid out (section 4).
+  Proposals wait under the `<KEY>-proposals` node (see conventions). One the person has accepted may still be there,
+  `Pending`: move it into the plan when you take it on. Move any proposal you find elsewhere in the scope under it.
 - **Agent nodes** whose agent is no longer running: `Done` or `Failed`, with `result` and `endedAt`.
 - **Baseline failures** an integrator or reviewer reported: keep one list, with the main commit, in the scope's
   `context` (or the feature epic's), so nobody re-proves them.

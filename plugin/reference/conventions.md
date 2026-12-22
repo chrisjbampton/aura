@@ -94,6 +94,11 @@ The web UI's **Agentic work** and **Agents** pages are drawn from these conventi
 - Work an agent suggests outside its own task is created with status `Proposed` and waits for triage. Set
   `properties.proposedBy` to the proposing agent's node key (and give `author`). A ticket's child issues brought in by
   `/aura:agentic` are `Proposed` too, keyed by their Jira key, with `imported: "jira"` and `proposedBy` = the scope.
+- **The Proposals node.** In an agentic workstream, proposals and imported child issues go under one holder, never
+  straight under the scope or among the planned work: key `<scope key>-proposals`, type `epic`, title `Proposals`,
+  status `Active` (so it is not picked up as work), parent the scope. Whoever files the first one creates it;
+  `create_node` with that key returns the existing node otherwise. An item accepted by the person stays under it until
+  the orchestrator takes it into the plan, or the person moves it.
 - Each running AI agent is a node of type `agent` whose **parent is the work item it is working on** (a helper's parent is
   the agent that started it). Properties, all optional strings: `role`, `model`, `agentId`, `worktree`, `branch`,
   `startedAt`, `endedAt`, `result`. Status `InProgress` while running, then `Done` or `Failed`.

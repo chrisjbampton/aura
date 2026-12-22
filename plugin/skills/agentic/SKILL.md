@@ -70,10 +70,11 @@ Only with a Jira tool and a Jira key. Otherwise skip this step and say so.
    child that is itself a story or task with subtasks, search one more level, and stop there: two levels at most.
 2. **Count first:** if there are more than about 20 open children, tell the person how many and ask whether to bring
    them all in, only the first level, or none.
-3. **Open children** (not Done or closed in Jira) become nodes under the scope. A second level goes under its parent's
-   node.
+3. **Open children** (not Done or closed in Jira) become nodes under the scope's Proposals node: `create_node` it first
+   with `key="<KEY>-proposals"`, `type="epic"`, `title="Proposals"`, `status="Active"`, `parentKey` = the scope. A second
+   level goes under its parent's node.
    - `create_node` with `key` = the child's Jira key, `type` from the issue type (story, task, defect for a bug,
-     subtask), `title` = its summary, `status="Proposed"`, `parentKey` = the scope (or the parent child's node),
+     subtask), `title` = its summary, `status="Proposed"`, `parentKey` = `<KEY>-proposals` (or the parent child's node),
      `sourceType="jira"` and `sourceId` = its key.
    - Then `update_node` with `markSynced=true` and `properties`:
      - `imported: "jira"`, and `proposedBy` = the scope's key;

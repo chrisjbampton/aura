@@ -28,6 +28,12 @@ describe('sorting a proposal', () => {
     expect(updateNode).toHaveBeenCalledWith('P-1', { status: 'Pending', note: 'Accepted proposal under N-1: needed for release' })
   })
 
+  it('accepts where it is when no new parent is chosen', async () => {
+    await acceptProposal('P-1', '', '')
+    expect(moveNode).not.toHaveBeenCalled()
+    expect(updateNode).toHaveBeenCalledWith('P-1', { status: 'Pending', note: 'Accepted proposal' })
+  })
+
   it('merges by relating it to the duplicate and closing it', async () => {
     await mergeProposal('P-1', 'N-2', 'Done', '')
     expect(addEdge).toHaveBeenCalledWith('P-1', 'related', 'N-2')

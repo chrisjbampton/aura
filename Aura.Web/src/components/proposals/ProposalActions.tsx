@@ -14,8 +14,10 @@ type Action = 'accept' | 'merge' | 'reject'
 
 const LABELS: Record<Action, string> = { accept: 'Accept', merge: 'Merge', reject: 'Reject' }
 
-function NodeSelect({ label, value, onChange, choices }: {
+function NodeSelect({ label, empty = `${label}…`, value, onChange, choices }: {
   label: string
+  /** What the unchosen option reads, where choosing nothing means something. */
+  empty?: string
   value: string
   onChange: (key: string) => void
   choices: Choice[]
@@ -23,7 +25,7 @@ function NodeSelect({ label, value, onChange, choices }: {
   return (
     <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}
       className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
-      <option value="">{label}…</option>
+      <option value="">{empty}</option>
       {choices.map(({ node, depth }) => (
         <option key={node.key} value={node.key}>{'\u00a0\u00a0'.repeat(depth)}{node.key} · {node.title}</option>
       ))}
@@ -52,7 +54,7 @@ export function ProposalActions({ model, proposal }: { model: WorkModel; proposa
   })
 
   const choose = (next: Action) => { setAction(next === action ? undefined : next); setTarget(''); setWhy(''); apply.reset() }
-  const ready = action === 'accept' ? !!target : action === 'merge' ? !!target && !!closeAs : !!why.trim() && !!closeAs
+  const ready = action === 'accept' ? true :action === 'merge' ? !!target && !!closeAs : !!why.trim() && !!closeAs
 
   return (
     <div className="space-y-2">
@@ -66,7 +68,7 @@ export function ProposalActions({ model, proposal }: { model: WorkModel; proposa
       </div>
       {action && (
         <form className="max-w-2xl space-y-2" onSubmit={(e) => { e.preventDefault(); if (ready) apply.mutate() }}>
-          {action === 'accept' && <NodeSelect label="Move under" value={target} onChange={setTarget} choices={destinations(model, proposal)} />}
+          {action === 'accept' && <NodeSelect label="Move under" empty="Keep where it is (or move under…)" value={target} onChange={setTarget} choices={destinations(model, proposal)} />}
           {action === 'merge' && <NodeSelect label="Duplicate of" value={target} onChange={setTarget} choices={duplicates(model, proposal)} />}
           <Textarea rows={2} value={why} onChange={(e) => setWhy(e.target.value)} aria-label={`Why, for ${proposal.key}`}
             placeholder={action === 'reject' ? 'Reason (required)' : 'Why (optional)'} />

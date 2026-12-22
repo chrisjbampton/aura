@@ -193,16 +193,18 @@ node Done or Failed with `endedAt` and a one-line `result`.
 
 **Findings.** A defect in a story is a fix round on that story (a checklist in its node). Anything outside the story's
 scope is a line in the feature's **follow-ups** story, handed out as one story before the feature gate. Genuinely new
-work gets its own node, `Proposed` if an agent found it; when the orchestrator accepts a proposal as a story, it writes
-the acceptance behaviours into it.
+work gets its own node, `Proposed` and under the scope's **Proposals** node (`<scope key>-proposals`) if an agent found
+it; when the orchestrator accepts a proposal as a story, it moves it into the plan and writes the acceptance behaviours
+into it.
 
-**Imported child issues.** `/aura:agentic` brings a ticket's open child issues in as `Proposed` nodes (`imported:
-"jira"`). The orchestrator places them when it lays out the goal: as stories when the work is already broken down,
+**Imported child issues.** `/aura:agentic` brings a ticket's open child issues in as `Proposed` nodes under the
+Proposals node (`imported: "jira"`). The orchestrator places them when it lays out the goal: as stories when the work is already broken down,
 or as input to the architect, who turns them into stories.
 
 **Proposals.** Before a run closes, the orchestrator sorts every `Proposed` item: accept, merge into a duplicate, or
 reject with a reason. Product changes go to the designer, system changes to the architect, and anything that needs
-the person goes in one `user` question with a recommendation for each.
+the person goes in one `user` question with a recommendation for each. The Proposals node is set `Done` once nothing
+under it is open.
 
 **Statuses.** Feature epic: Pending, InProgress (with `stage: "ready-for-integration"` after its feature gate), Done
 (in main). Story: Pending, InProgress (with `stage: "review"` in review), Done (merged into its feature). **Waiting

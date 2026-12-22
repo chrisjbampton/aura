@@ -33,7 +33,7 @@ function others(model: WorkModel, proposal: TreeNode): Choice[] {
   return model.items.filter((i) => !own.has(i.node.key)).map(({ node, depth }) => ({ node, depth: depth + 1 }))
 }
 
-/** Where a proposal can be accepted to: the run itself, or open work already accepted. */
+/** Where an accepted proposal can be moved to: the run itself, or open work already accepted. */
 export const destinations = (model: WorkModel, proposal: TreeNode): Choice[] => [
   { node: model.root, depth: 0 },
   ...others(model, proposal).filter(({ node }) => !model.closed(node.status) && !isProposed(node)),
@@ -44,9 +44,11 @@ export const duplicates = (model: WorkModel, proposal: TreeNode): Choice[] => ot
 
 const note = (decision: string, why: string) => (why.trim() ? `${decision}: ${why.trim()}` : decision)
 
-export async function acceptProposal(key: string, parentKey: string, why: string): Promise<void> {
-  await moveNode(key, parentKey, null)
-  await updateNode(key, { status: ACCEPTED_STATUS, note: note(`Accepted proposal under ${parentKey}`, why) })
+/** Accepts it where it is, unless `moveTo` names a new parent. */
+export async function acceptProposal(key: string, moveTo: string, why: string): Promise<void> {
+  if (moveTo) await moveNode(key, moveTo, null)
+  const decision = moveTo ? `Accepted proposal under ${moveTo}` : 'Accepted proposal'
+  await updateNode(key, { status: ACCEPTED_STATUS, note: note(decision, why) })
 }
 
 export async function mergeProposal(key: string, duplicateOf: string, status: string, why: string): Promise<void> {
