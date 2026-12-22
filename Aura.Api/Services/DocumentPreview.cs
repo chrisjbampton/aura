@@ -8,6 +8,9 @@ public sealed record PreviewRefusal(int Status, string Error);
 
 public sealed record PreviewFile(string Path, string ContentType);
 
+/// <summary>The types one preview endpoint serves, and how large a file of them may be.</summary>
+public sealed record PreviewKind(IReadOnlyDictionary<string, string> ContentTypes, long MaxBytes);
+
 /// <summary>
 /// Read-only access to documents under the folders the user has allowed. Everything is refused unless the file,
 /// after following any links, is inside one of those folders and is of a previewable type and size.
@@ -15,14 +18,20 @@ public sealed record PreviewFile(string Path, string ContentType);
 public static class DocumentPreview
 {
     public const string RootsKey = "docs.previewRoots";
-    public const long MaxBytes = 10 * 1024 * 1024;
 
-    static readonly Dictionary<string, string> ContentTypes = new(StringComparer.OrdinalIgnoreCase)
+    /// <summary>Text and images: inert, so they are safe to serve from Aura's own origin.</summary>
+    public static readonly PreviewKind Documents = new(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
         [".md"] = "text/markdown; charset=utf-8", [".markdown"] = "text/markdown; charset=utf-8",
         [".png"] = "image/png", [".jpg"] = "image/jpeg", [".jpeg"] = "image/jpeg",
         [".gif"] = "image/gif", [".webp"] = "image/webp",
-    };
+    }, 10 * 1024 * 1024);
+
+    /// <summary>Pages that run scripts: only ever served sandboxed. Larger, since their images are embedded.</summary>
+    public static readonly PreviewKind Html = new(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        [".html"] = "text/html; charset=utf-8", [".htm"] = "text/html; charset=utf-8",
+    }, 50 * 1024 * 1024);
 
     static StringComparison PathComparison =>
         OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
@@ -40,7 +49,8 @@ public static class DocumentPreview
     public static string Serialize(IEnumerable<string> roots) =>
         string.Join('\n', roots.Select(r => r.Trim()).Where(r => r.Length > 0).Distinct());
 
-    public static (PreviewFile? File, PreviewRefusal? Refusal) Resolve(IReadOnlyList<string> roots, string? requested)
+    public static (PreviewFile? File, PreviewRefusal? Refusal) Resolve(
+        IReadOnlyList<string> roots, string? requested, PreviewKind kind)
     {
         static (PreviewFile?, PreviewRefusal?) Refuse(int status, string error) => (null, new PreviewRefusal(status, error));
 
@@ -55,8 +65,8 @@ public static class DocumentPreview
         // Checked on the text first, so nothing outside the roots is ever touched on disk.
         if (!roots.Any(r => IsUnder(full, Path.GetFullPath(r)))) return Refuse(403, outside);
 
-        if (!ContentTypes.TryGetValue(Path.GetExtension(full), out var contentType))
-            return Refuse(415, $"Only {string.Join(", ", ContentTypes.Keys)} files can be previewed");
+        if (!kind.ContentTypes.TryGetValue(Path.GetExtension(full), out var contentType))
+            return Refuse(415, $"Only {string.Join(", ", kind.ContentTypes.Keys)} files can be previewed here");
 
         try
         {
@@ -64,8 +74,8 @@ public static class DocumentPreview
             var real = RealPath(full);
             // And again after following links, so a link inside a root cannot lead out of it.
             if (!roots.Any(r => IsUnder(real, RealPath(Path.GetFullPath(r))))) return Refuse(403, outside);
-            if (!ContentTypes.ContainsKey(Path.GetExtension(real))) return Refuse(415, "The link target cannot be previewed");
-            if (new FileInfo(real).Length > MaxBytes) return Refuse(413, $"File is larger than {MaxBytes / 1024 / 1024} MB");
+            if (!kind.ContentTypes.ContainsKey(Path.GetExtension(real))) return Refuse(415, "The link target cannot be previewed");
+            if (new FileInfo(real).Length > kind.MaxBytes) return Refuse(413, $"File is larger than {kind.MaxBytes / 1024 / 1024} MB");
             return (new PreviewFile(real, contentType), null);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

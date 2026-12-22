@@ -37,7 +37,7 @@ export function groupByKind(artifacts: Artifact[]): [string, Artifact[]][] {
 
 export type ArtifactTarget =
   | { how: 'web'; url: string }
-  | { how: 'markdown' | 'image'; path: string }
+  | { how: 'markdown' | 'image' | 'html'; path: string }
   | { how: 'none' }
 
 /** How a target can be opened: in a new tab, previewed from an allowed root, or not at all. */
@@ -50,5 +50,6 @@ export function classifyTarget(target: string | undefined): ArtifactTarget {
     : target
   if (/\.(md|markdown)$/i.test(path)) return { how: 'markdown', path }
   if (/\.(png|jpe?g|gif|webp)$/i.test(path)) return { how: 'image', path }
+  if (/\.html?$/i.test(path)) return { how: 'html', path }
   return { how: 'none' }
 }

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ExternalLink, FileText, ImageOff } from 'lucide-react'
+import { AppWindow, ExternalLink, FileText, ImageOff, LayoutGrid } from 'lucide-react'
 import { previewUrl } from '@/api/preview'
 import { ArtifactPreviewDialog, type Preview } from '@/components/ArtifactPreviewDialog'
 import { classifyTarget, groupByKind, type Artifact } from '@/lib/artifacts'
@@ -20,6 +20,12 @@ function shortTarget(target: string): string {
   return parts.length > 3 ? `…/${parts.slice(-2).join('/')}` : target
 }
 
+/** A report to look through, or a sheet of pictures to compare. */
+function HtmlIcon({ kind }: { kind: string }) {
+  const Icon = kind === 'contact-sheet' ? LayoutGrid : AppWindow
+  return <Icon size={16} className="mt-0.5 text-muted-foreground" />
+}
+
 /** One artifact, opening the way its target allows; `children` adds a line under it. */
 export function ArtifactRow({ artifact, showSources = false, onPreview, children }: {
   artifact: Omit<Artifact, 'sources'> & { sources?: string[] }
@@ -28,7 +34,7 @@ export function ArtifactRow({ artifact, showSources = false, onPreview, children
   children?: ReactNode
 }) {
   const target = classifyTarget(artifact.target)
-  const open = target.how === 'markdown' || target.how === 'image'
+  const open = target.how === 'markdown' || target.how === 'image' || target.how === 'html'
     ? () => onPreview({ title: artifact.title, how: target.how, path: target.path })
     : undefined
 
@@ -38,6 +44,8 @@ export function ArtifactRow({ artifact, showSources = false, onPreview, children
         ? <button type="button" onClick={open} aria-label={`Open ${artifact.title}`}><Thumbnail path={target.path} title={artifact.title} /></button>
         : target.how === 'web'
           ? <ExternalLink size={16} className="mt-0.5 text-muted-foreground" />
+          : target.how === 'html'
+            ? <HtmlIcon kind={artifact.kind} />
           : <FileText size={16} className="mt-0.5 text-muted-foreground" />}
       <div className="flex-1 min-w-0">
         {target.how === 'web'

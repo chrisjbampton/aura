@@ -6,6 +6,11 @@ export function previewUrl(path: string): string {
   return `${API_BASE}/api/preview?path=${encodeURIComponent(path)}`
 }
 
+/** URL of an HTML report under an allowed root. The server serves it sandboxed. */
+export function htmlPreviewUrl(path: string): string {
+  return `${API_BASE}/api/preview/html?path=${encodeURIComponent(path)}`
+}
+
 export async function getPreviewText(path: string): Promise<string> {
   try {
     const { data } = await apiClient.get<string>('/api/preview', { params: { path }, responseType: 'text' })

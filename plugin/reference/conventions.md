@@ -104,7 +104,11 @@ The web UI's **Agentic work** and **Agents** pages are drawn from these conventi
   the Agents page flags an agent that has been quiet longer.
 - Something an agent produced is an artifact: `add_link(key, type="doc" or "link", title, url, kind=…)`, where `url` is an
   `http(s)` address or a file's full path and `kind` is e.g. `review-page`, `design-note`, `screenshot`, `contact-sheet`,
-  `report`, `log`. Markdown and images preview in the web UI when they are under an allowed document root (Settings).
+  `report`, `log`. Markdown, images and HTML preview in the web UI when they are under an allowed document root (Settings).
+- **HTML artifacts** (`kind` `review-page`, `contact-sheet` or `report`) must be **self-contained**: CSS and scripts
+  inline, images and fonts as `data:` URIs, 50 MB at most. They are shown sandboxed, with no network, no access to Aura
+  and no same origin: external files do not load, `fetch` fails and `localStorage` is unavailable, so keep state in the
+  page and offer a copy button or download for anything the person should send back.
 
 ## Syncing with an external system
 

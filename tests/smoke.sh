@@ -177,6 +177,23 @@ check "preview refuses relative path" '400'              "$(preview "note.md")"
 check "preview refuses other types" '415'                "$(preview "$root/run.exe")"
 check "preview refuses large files" '413'                "$(preview "$root/huge.png")"
 check "preview missing file" '404'                       "$(preview "$root/nope.md")"
+# HTML reports are served only by their own endpoint, sandboxed.
+printf '<!doctype html><title>r</title><p>report body</p>' > "$tmp/allowed/report.html"; cp "$tmp/allowed/report.html" "$tmp/outside/"
+head -c 11000000 /dev/zero > "$tmp/allowed/big.html"; head -c 52500000 /dev/zero > "$tmp/allowed/toobig.htm"
+html() { curl -s -w ' %{http_code}' -G "$base/api/preview/html" --data-urlencode "path=$1"; }
+headers=$(curl -s -D - -o /dev/null -G "$base/api/preview/html" --data-urlencode "path=$root/report.html" | tr -d '\r')
+check "html served"                  'report body</p> 200'   "$(html "$root/report.html")"
+check "html is sandboxed"            'Content-Security-Policy: sandbox allow-scripts allow-popups allow-downloads;' "$headers"
+check "html can contact nothing"     "connect-src 'none'"    "$headers"
+check "html is never same origin"    'absent'                "$(echo "$headers" | grep -q allow-same-origin || echo absent)"
+check "html nosniff"                 'nosniff'               "$headers"
+check "html sends no referrer"       'Referrer-Policy: no-referrer' "$headers"
+check "plain preview refuses html"   '415'                   "$(preview "$root/report.html")"
+check "html endpoint refuses others" '415'                   "$(html "$root/note.md")"
+check "html may be over 10 MB"       '200'                   "$(curl -s -o /dev/null -w '%{http_code}' -G "$base/api/preview/html" --data-urlencode "path=$root/big.html")"
+check "html over 50 MB refused"      '413'                   "$(html "$root/toobig.htm")"
+check "html outside root refused"    '403'                   "$(html "$out/report.html")"
+check "html traversal refused"       '400'                   "$(html "$root/../outside/report.html")"
 send PUT /api/settings "{\"previewRoots\":${previous:-[]}}" >/dev/null
 rm -rf "$tmp"
 
