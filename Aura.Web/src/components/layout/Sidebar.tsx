@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { cn } from '@/lib/utils'
 import { getCounts } from '@/api/nodes'
 import { useTheme, type Theme } from '@/lib/theme'
+import { WorkstreamPicker } from '@/components/WorkstreamPicker'
 
 export function Sidebar() {
   const { theme, setTheme } = useTheme()
@@ -18,6 +19,7 @@ export function Sidebar() {
     { to: '/', label: 'Overview', end: true, badge: escalationCount > 0 ? escalationCount : null },
     { to: '/nodes', label: 'Nodes', end: false, badge: null },
     { to: '/hierarchy', label: 'Hierarchy', end: false, badge: null },
+    { to: '/agents', label: 'Agents', end: false, badge: null },
     { to: '/docs', label: 'Docs', end: false, badge: null },
     { to: '/vocab', label: 'Vocabulary', end: false, badge: null },
     { to: '/settings', label: 'Settings', end: false, badge: null },
@@ -51,6 +53,7 @@ export function Sidebar() {
             )}
           </NavLink>
         ))}
+        <WorkstreamPicker />
       </nav>
       <div className="border-t border-border p-3">
         <label className="block text-xs text-muted-foreground">

@@ -9,6 +9,8 @@ import { VocabPage } from './pages/VocabPage'
 import { DocsBrowser } from './pages/DocsBrowser'
 import { SettingsPage } from './pages/SettingsPage'
 import { FileViewerPage } from './pages/FileViewerPage'
+import { Agents } from './pages/Agents'
+import { Workstream } from './pages/Workstream'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -29,6 +31,8 @@ function App() {
             <Route path="nodes" element={<NodeList />} />
             <Route path="nodes/:key" element={<NodeDetail />} />
             <Route path="hierarchy" element={<Hierarchy />} />
+            <Route path="agents" element={<Agents />} />
+            <Route path="work/:key" element={<Workstream />} />
             <Route path="vocab" element={<VocabPage />} />
             <Route path="docs" element={<DocsBrowser />} />
             <Route path="settings" element={<SettingsPage />} />

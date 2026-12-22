@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { apiClient } from './client'
 import type {
-  Counts, ListParams, NodeDetail, NodeList, UpdateBody, Vocab, WriteResult,
+  Counts, ListParams, NodeDetail, NodeFull, NodeList, NodeTree, UpdateBody, Vocab, WriteResult,
 } from '../types/nodes'
 
 const AUTHOR = 'chris'
@@ -21,6 +21,20 @@ const enc = encodeURIComponent
 
 export async function listNodes(params: ListParams = {}): Promise<NodeList> {
   const { data } = await apiClient.get<NodeList>('/api/nodes', { params }).catch(fail)
+  return data
+}
+
+/** Every running agent, with the work it is on and the last thing it said. */
+export async function listRunningAgents(): Promise<NodeList<NodeFull>> {
+  const params: ListParams = { type: 'agent', status: 'InProgress', full: true, ancestors: true, authoredEvent: true, limit: 1000 }
+  const { data } = await apiClient.get<NodeList<NodeFull>>('/api/nodes', { params }).catch(fail)
+  return data
+}
+
+/** Everything under a node, closed items included, in one request. */
+export async function getWorkTree(key: string): Promise<NodeTree> {
+  const params = { depth: 10, includeClosed: true, full: true, edges: true, lastEvent: true, limit: 5000 }
+  const { data } = await apiClient.get<NodeTree>(`/api/nodes/${enc(key)}/tree`, { params }).catch(fail)
   return data
 }
 

@@ -1,0 +1,65 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ExternalLink, FileText, ImageOff } from 'lucide-react'
+import { previewUrl } from '@/api/preview'
+import { ArtifactPreviewDialog, type Preview } from '@/components/ArtifactPreviewDialog'
+import { classifyTarget, groupByKind, type Artifact } from '@/lib/artifacts'
+import { nodeHref } from '@/lib/utils'
+
+function Thumbnail({ path, title }: { path: string; title: string }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) {
+    return <span title="Cannot be previewed (see the allowed document roots on the Settings page)"><ImageOff size={16} className="text-muted-foreground" /></span>
+  }
+  return <img src={previewUrl(path)} alt={title} onError={() => setFailed(true)} className="h-16 w-24 rounded border border-border object-cover" />
+}
+
+function ArtifactRow({ artifact, showSources, onPreview }: {
+  artifact: Artifact
+  showSources: boolean
+  onPreview: (p: Preview) => void
+}) {
+  const target = classifyTarget(artifact.target)
+  const open = target.how === 'markdown' || target.how === 'image'
+    ? () => onPreview({ title: artifact.title, how: target.how, path: target.path })
+    : undefined
+
+  return (
+    <div className="flex items-start gap-3 py-2 border-b border-border last:border-0 text-sm">
+      {target.how === 'image'
+        ? <button type="button" onClick={open} aria-label={`Open ${artifact.title}`}><Thumbnail path={target.path} title={artifact.title} /></button>
+        : target.how === 'web'
+          ? <ExternalLink size={16} className="mt-0.5 text-muted-foreground" />
+          : <FileText size={16} className="mt-0.5 text-muted-foreground" />}
+      <div className="flex-1 min-w-0">
+        {target.how === 'web'
+          ? <a href={target.url} target="_blank" rel="noreferrer" className="font-medium hover:underline">{artifact.title}</a>
+          : open
+            ? <button type="button" onClick={open} className="font-medium text-left hover:underline">{artifact.title}</button>
+            : <span className="font-medium">{artifact.title}</span>}
+        <div className="truncate font-mono text-xs text-muted-foreground" title={artifact.target}>{artifact.target ?? 'no target'}</div>
+      </div>
+      <div className="flex gap-2 text-xs text-muted-foreground font-mono">
+        {showSources && artifact.sources.map((s) => <Link key={s} to={nodeHref(s)} className="hover:underline">{s}</Link>)}
+        <Link to={nodeHref(artifact.key)} className="hover:underline" title="The reference node">{artifact.key}</Link>
+      </div>
+    </div>
+  )
+}
+
+/** Artifacts grouped by kind, each opening the way its target allows. */
+export function ArtifactList({ artifacts, showSources = false }: { artifacts: Artifact[]; showSources?: boolean }) {
+  const [preview, setPreview] = useState<Preview>()
+  if (artifacts.length === 0) return <p className="text-sm text-muted-foreground">None.</p>
+  return (
+    <div className="space-y-3">
+      {groupByKind(artifacts).map(([kind, items]) => (
+        <div key={kind}>
+          <div className="text-xs font-medium text-muted-foreground">{kind} ({items.length})</div>
+          {items.map((a) => <ArtifactRow key={a.key} artifact={a} showSources={showSources} onPreview={setPreview} />)}
+        </div>
+      ))}
+      <ArtifactPreviewDialog preview={preview} onClose={() => setPreview(undefined)} />
+    </div>
+  )
+}

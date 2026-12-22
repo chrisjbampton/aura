@@ -1,0 +1,126 @@
+// What a workstream page shows, derived from one work tree.
+import type { EdgePeer, NodeTree, TreeNode } from '@/types/nodes'
+import { AGENT_TYPE, isRunning, prop } from './agents'
+
+// Children that are references to things rather than work to be done.
+const REFERENCE_TYPES = new Set([AGENT_TYPE, 'pr', 'slack', 'email', 'meeting', 'doc', 'datadog', 'link'])
+
+export const isWorkItem = (node: { type: string }) => !REFERENCE_TYPES.has(node.type)
+const isAgent = (node: { type: string }) => node.type === AGENT_TYPE
+
+export interface AgentEntry {
+  node: TreeNode
+  /** The work item it is on (the root when it works on the whole stream). */
+  item: TreeNode
+  /** The agent that started it, when it is a helper. */
+  parentKey?: string
+}
+
+export interface WorkItem {
+  node: TreeNode
+  depth: number
+  blockers: EdgePeer[]
+}
+
+export interface WorkModel {
+  root: TreeNode
+  /** Descendant work items in tree order. */
+  items: WorkItem[]
+  agents: AgentEntry[]
+  closed: (status?: string) => boolean
+}
+
+export function buildModel(tree: NodeTree, closedStatuses: string[]): WorkModel {
+  const closedSet = new Set(closedStatuses.map((s) => s.toLowerCase()))
+  const closed = (status?: string) => closedSet.has((status ?? '').toLowerCase())
+  const root: TreeNode = { ...tree.root, children: tree.children }
+  const items: WorkItem[] = []
+  const agents: AgentEntry[] = []
+
+  const walk = (node: TreeNode, item: TreeNode, depth: number) => {
+    for (const child of node.children ?? []) {
+      if (isAgent(child)) {
+        agents.push({ node: child, item, parentKey: isAgent(node) ? node.key : undefined })
+        walk(child, item, depth)
+      } else if (isWorkItem(child)) {
+        const blockers = child.edges.out.filter((e) => e.type === 'blocked-by' && !closed(e.status))
+        items.push({ node: child, depth, blockers })
+        walk(child, child, depth + 1)
+      }
+    }
+  }
+  walk(root, root, 0)
+  return { root, items, agents, closed }
+}
+
+export function runningAgentsOn(model: WorkModel, itemKey: string): AgentEntry[] {
+  return model.agents.filter((a) => a.item.key === itemKey && isRunning(a.node))
+}
+
+export function statusCounts(items: WorkItem[]): [string, number][] {
+  const counts = new Map<string, number>()
+  for (const { node } of items) counts.set(node.status ?? 'No status', (counts.get(node.status ?? 'No status') ?? 0) + 1)
+  const order = ['done', 'inprogress', 'active', 'waiting', 'escalated', 'blocked', 'pending']
+  const rank = (s: string) => (order.indexOf(s.toLowerCase()) + 1) || order.length + 1
+  return [...counts].sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
+}
+
+const isGate = (node: TreeNode) => (node.tags ?? '').toLowerCase().split(',').includes('gate')
+const statusIs = (node: TreeNode, ...names: string[]) => names.includes((node.status ?? '').toLowerCase())
+
+export interface Attention {
+  node: TreeNode
+  reason: string
+}
+
+/** Items that need the user: waiting or escalated, and gates that can be acted on now. */
+export function waitingOnYou(model: WorkModel): Attention[] {
+  return model.items.flatMap(({ node, blockers }) => {
+    if (statusIs(node, 'waiting', 'escalated')) {
+      const escalation = node.properties?.escalation as { question?: string } | undefined
+      return [{ node, reason: escalation?.question ?? prop(node, 'waitingOn') ?? node.status! }]
+    }
+    const open = !model.closed(node.status) && !statusIs(node, 'blocked') && blockers.length === 0
+    return isGate(node) && open ? [{ node, reason: 'Gate' }] : []
+  })
+}
+
+export function readyNext(model: WorkModel): WorkItem[] {
+  return model.items.filter((i) => statusIs(i.node, 'pending') && i.blockers.length === 0)
+}
+
+export function blockedItems(model: WorkModel): WorkItem[] {
+  return model.items.filter((i) => !model.closed(i.node.status) && (i.blockers.length > 0 || statusIs(i.node, 'blocked')))
+}
+
+export interface AgentGroup {
+  /** agentId when given, so one agent spawned on several items is listed once. */
+  id: string
+  entries: AgentEntry[]
+  running: boolean
+  helpers: AgentGroup[]
+}
+
+/** Agents with the work they did, helpers nested under the agent that started them. */
+export function agentGroups(model: WorkModel): AgentGroup[] {
+  const groups = new Map<string, AgentGroup>()
+  const groupOfKey = new Map<string, AgentGroup>()
+  for (const entry of model.agents) {
+    const id = prop(entry.node, 'agentId') ?? entry.node.key
+    const group = groups.get(id) ?? { id, entries: [], running: false, helpers: [] }
+    group.entries.push(entry)
+    group.running ||= isRunning(entry.node)
+    groups.set(id, group)
+    groupOfKey.set(entry.node.key, group)
+  }
+
+  const top: AgentGroup[] = []
+  for (const group of groups.values()) {
+    const parentKey = group.entries[0].parentKey
+    const parent = parentKey ? groupOfKey.get(parentKey) : undefined
+    if (parent && parent !== group) parent.helpers.push(group)
+    else top.push(group)
+  }
+  const running = (g: AgentGroup) => Number(g.running)
+  return top.sort((a, b) => running(b) - running(a))
+}

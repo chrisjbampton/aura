@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { EXPORT_URL, getSettings, importData, saveSettings } from '../api/settings'
 import { useTheme, type Theme } from '@/lib/theme'
+import { PreviewRootsCard } from '@/components/PreviewRootsCard'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -13,12 +14,15 @@ export function SettingsPage() {
   const [root, setRoot] = useState('')
   const [archive, setArchive] = useState('')
 
+  // Keyed on the saved values, so saving another card does not throw away what is typed here.
+  const savedRoot = data?.docs.workItemsRoot
+  // Shown empty while it is just the derived default, so changing the root moves it too.
+  const savedArchive = data && (data.docs.archiveIsDefault ? '' : data.docs.archiveRoot)
   useEffect(() => {
-    if (!data) return
-    setRoot(data.docs.workItemsRoot)
-    // Show the archive field empty while it is just the derived default, so changing the root moves it too.
-    setArchive(data.docs.archiveIsDefault ? '' : data.docs.archiveRoot)
-  }, [data])
+    if (savedRoot === undefined || savedArchive === undefined) return
+    setRoot(savedRoot)
+    setArchive(savedArchive)
+  }, [savedRoot, savedArchive])
 
   const save = useMutation({
     mutationFn: () => saveSettings({ workItemsRoot: root.trim(), archiveRoot: archive.trim() }),
@@ -71,6 +75,8 @@ export function SettingsPage() {
           <p className="text-xs text-muted-foreground">The folder is read by the Aura server, so it must be a path on the machine it runs on.</p>
         </CardContent>
       </Card>
+
+      <PreviewRootsCard roots={data?.docs.previewRoots} example={example} />
 
       <Card>
         <CardHeader><CardTitle className="text-base">Backup and sharing</CardTitle></CardHeader>

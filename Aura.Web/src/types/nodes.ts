@@ -22,6 +22,53 @@ export interface NodeSummary {
 export interface NodeFull extends NodeSummary {
   body?: string
   properties?: Record<string, unknown>
+  /** With ancestors=true: nearest first, ending at the workstream or project. */
+  ancestors?: AncestorRef[]
+  /** With authoredEvent=true: the latest event this node wrote on itself or the work it is under. */
+  authoredEvent?: EventSummary
+}
+
+export interface AncestorRef {
+  key: string
+  type: string
+  title: string
+  status?: string
+}
+
+export interface EventSummary {
+  kind: string
+  text: string
+  author?: string
+  at: string
+}
+
+export interface Edges {
+  out: EdgePeer[]
+  in: EdgePeer[]
+}
+
+/** A node of /tree?full=true&edges=true&lastEvent=true. */
+export interface TreeNode {
+  id: number
+  key: string
+  type: string
+  title: string
+  status?: string
+  priority?: number
+  tags?: string
+  body?: string
+  properties?: Record<string, unknown>
+  createdAt: string
+  updatedAt: string
+  edges: Edges
+  lastEvent?: EventSummary
+  children?: TreeNode[]
+}
+
+export interface NodeTree {
+  root: Omit<TreeNode, 'children'>
+  truncated?: boolean
+  children: TreeNode[]
 }
 
 export interface EdgePeer {
@@ -31,6 +78,8 @@ export interface EdgePeer {
   nodeType: string
   title: string
   status?: string
+  /** Only on the targets of 'links' relations. */
+  properties?: Record<string, unknown>
 }
 
 export interface NodeEvent {
@@ -43,15 +92,15 @@ export interface NodeEvent {
 
 export interface NodeDetail {
   node: NodeFull
-  edges: { out: EdgePeer[]; in: EdgePeer[] }
+  edges: Edges
   events: NodeEvent[]
   eventCount: number
 }
 
-export interface NodeList {
+export interface NodeList<T extends NodeSummary = NodeSummary> {
   count: number
   truncated?: boolean
-  nodes: NodeSummary[]
+  nodes: T[]
 }
 
 export interface WriteResult {
@@ -89,6 +138,9 @@ export interface ListParams {
   snoozedOnly?: boolean
   sort?: 'updated'
   limit?: number
+  full?: boolean
+  ancestors?: boolean
+  authoredEvent?: boolean
 }
 
 export interface UpdateBody {

@@ -13,6 +13,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Markdown } from '@/components/Markdown'
 import { StatusBadge, TypeBadge, Warnings } from '@/components/NodeBits'
 import { useDonePrompt } from '@/components/DescendantsDialog'
+import { ArtifactList } from '@/components/ArtifactList'
+import { collectArtifacts } from '@/lib/artifacts'
+import { hasWorkView, workHref } from '@/lib/work'
 import { fmtDate, fmtDateLong, nodeHref } from '@/lib/utils'
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -138,6 +141,9 @@ function Editor({ data, vocab, onChanged, nav, warnings, setWarnings, error, set
         {parentEdge && <><Link to={nodeHref(parentEdge.key)} className="hover:underline">{parentEdge.key}</Link><span>/</span></>}
         <span className="font-mono">{node.key}</span>
         <TypeBadge type={node.type} />
+        {hasWorkView(node.type) && (
+          <Link to={workHref(node.key)} className="ml-auto"><Button size="sm" variant="outline" tabIndex={-1}>Open work view</Button></Link>
+        )}
         {node.snoozed && <span className="rounded bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-300 px-1.5 py-0.5 text-xs">snoozed until {fmtDate(node.snoozedUntil!)}</span>}
       </div>
 
@@ -198,6 +204,11 @@ function Editor({ data, vocab, onChanged, nav, warnings, setWarnings, error, set
               <Textarea value={props} onChange={(e) => setProps(e.target.value)} rows={Math.min(14, Math.max(4, props.split('\n').length))} className="font-mono text-xs" />
               {propsError && <div className="text-xs text-destructive">{propsError}</div>}
             </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2"><CardTitle className="text-sm">Artifacts</CardTitle></CardHeader>
+            <CardContent><ArtifactList artifacts={collectArtifacts([{ key: node.key, edges }])} /></CardContent>
           </Card>
 
           <Card>
