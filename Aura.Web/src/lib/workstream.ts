@@ -32,6 +32,8 @@ export interface WorkModel {
   items: WorkItem[]
   agents: AgentEntry[]
   closed: (status?: string) => boolean
+  /** Closed nodes still shown, only as the place of a running agent below them. */
+  holders?: Set<string>
 }
 
 export function buildModel(tree: NodeTree, closedStatuses: string[]): WorkModel {

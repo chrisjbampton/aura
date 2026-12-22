@@ -24,6 +24,21 @@ describe('hide done', () => {
     for (const gone of ['N-1', 'N-2', 'N-4', 'A-1']) expect(chart).not.toContain(`Title of ${gone}`)
   })
 
+  it('keeps a running agent under closed work, with its place dimmed and open', () => {
+    const shown = withoutClosed(model([
+      node('N-1', { status: 'Done' }, [
+        node('N-2', { status: 'Done' }),
+        node('A-1', { type: 'agent', status: 'InProgress' }),
+      ]),
+    ]))
+    expect(shown.items.map((i) => i.node.key)).toEqual(['N-1'])
+    expect(shown.agents.map((a) => a.node.key)).toEqual(['A-1'])
+    const chart = markup(<OrgChart model={shown} />)
+    expect(chart).toContain('Title of A-1')
+    expect(chart).toContain('opacity-60')
+    expect(chart).not.toContain('Title of N-2')
+  })
+
   it('marks only a running agent to be animated', () => {
     const chart = markup(<OrgChart model={run} />)
     expect(chart.match(/agent-running/g)).toHaveLength(1)

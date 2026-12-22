@@ -7,14 +7,18 @@ import { isProposed, type WorkModel } from './workstream'
 const DUPLICATE_RELATION = 'related'
 const ACCEPTED_STATUS = 'Pending'
 
-/** The closed status to use: the first preferred one the vocabulary has for this type, else any closed one. */
-export function closingStatus(vocab: Vocab, type: string, preferred: string[]): string | undefined {
-  const closed = vocab.statuses.filter((s) => s.closed && (!s.appliesTo || s.appliesTo === type)).map((s) => s.value)
-  return preferred.map((p) => closed.find((c) => c.toLowerCase() === p.toLowerCase())).find(Boolean) ?? closed[0]
+/**
+ * The closed status of this name in the vocabulary, whichever type it is listed for (the server counts it as closed
+ * on any), else a closed status that does apply to this type.
+ */
+export function closingStatus(vocab: Vocab, type: string, name: string): string | undefined {
+  const closed = vocab.statuses.filter((s) => s.closed)
+  const named = closed.find((s) => s.value.toLowerCase() === name.toLowerCase())
+  return (named ?? closed.find((s) => !s.appliesTo || s.appliesTo === type))?.value
 }
 
-export const rejectedStatus = (vocab: Vocab, type: string) => closingStatus(vocab, type, ['Rejected', 'Failed'])
-export const mergedStatus = (vocab: Vocab, type: string) => closingStatus(vocab, type, ['Duplicate', 'Done'])
+export const rejectedStatus = (vocab: Vocab, type: string) => closingStatus(vocab, type, 'Abandoned')
+export const mergedStatus = (vocab: Vocab, type: string) => closingStatus(vocab, type, 'Merged')
 
 export interface Choice {
   node: TreeNode

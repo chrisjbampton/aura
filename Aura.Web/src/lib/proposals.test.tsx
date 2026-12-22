@@ -42,8 +42,10 @@ describe('sorting a proposal', () => {
   })
 
   it('closes with a status the vocabulary has', () => {
-    expect([rejectedStatus(vocab(), 'task'), mergedStatus(vocab(), 'task')]).toEqual(['Failed', 'Done'])
-    expect([rejectedStatus(vocab('Rejected'), 'task'), mergedStatus(vocab('Duplicate'), 'task')]).toEqual(['Rejected', 'Duplicate'])
+    const listed = vocab()
+    listed.statuses.push({ value: 'Merged', closed: true, appliesTo: 'pr' }, { value: 'Abandoned', closed: true, appliesTo: 'pr' })
+    expect([rejectedStatus(listed, 'task'), mergedStatus(listed, 'task')]).toEqual(['Abandoned', 'Merged'])
+    expect([rejectedStatus(vocab(), 'task'), mergedStatus(vocab(), 'task')]).toEqual(['Done', 'Done'])
   })
 
   it('offers open accepted work as destinations, and any other work as the duplicate', () => {

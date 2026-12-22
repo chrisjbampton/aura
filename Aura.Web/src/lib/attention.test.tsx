@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { OrgChart } from '@/components/orgchart/OrgChart'
 import { markup } from '@/test/render'
 import { model, node } from '@/test/tree'
+import { isForUser } from './attention'
 import { waitingOnYou } from './workstream'
 
 const waiting = (tags?: string, status = 'Waiting') => model([node('N-1', { tags, status })])
@@ -25,6 +26,11 @@ describe('waiting on you', () => {
   it('does not count a question without the user tag', () => {
     expect(waitingOnYou(waiting())).toEqual([])
     expect(waitingOnYou(waiting('agent', 'Escalated'))).toEqual([])
+  })
+
+  it('counts an escalation as the person\'s only when tagged user', () => {
+    const listed = [{ tags: 'gate' }, { tags: 'a, USER' }, {}]
+    expect(listed.filter(isForUser)).toEqual([{ tags: 'a, USER' }])
   })
 
   it('offers an answer to a question tagged user', () => {
