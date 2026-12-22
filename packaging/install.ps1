@@ -71,10 +71,12 @@ Write-Host "Database: $(Join-Path $DataDir 'aura.db')"
 Write-Host ""
 $installed = $false
 if (Get-Command claude -ErrorAction SilentlyContinue) {
+    # Each step is a no-op when already done (and exits 0), so run them all: `install` alone leaves an existing
+    # install on its old version. `update` only moves to a different plugin.json version, hence publish.ps1's bump.
     claude plugin marketplace add $market 2>&1 | Out-Null
-    if ($LASTEXITCODE -ne 0) { claude plugin marketplace update aura-local 2>&1 | Out-Null }
+    claude plugin marketplace update aura-local 2>&1 | Out-Null
     claude plugin install aura@aura-local 2>&1 | Out-Null
-    if ($LASTEXITCODE -ne 0) { claude plugin update aura@aura-local 2>&1 | Out-Null }
+    if ($LASTEXITCODE -eq 0) { claude plugin update aura@aura-local 2>&1 | Out-Host }
     $installed = ($LASTEXITCODE -eq 0)
 }
 if ($installed) {
