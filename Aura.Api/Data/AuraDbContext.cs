@@ -112,6 +112,7 @@ public class AuraDbContext : DbContext
             e.HasIndex(x => x.DedupKey).IsUnique();
             e.HasIndex(x => x.AgentId);
             e.HasIndex(x => x.SessionId);
+            e.HasIndex(x => x.At);
         });
 
         modelBuilder.Entity<VocabEntry>(e =>

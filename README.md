@@ -53,7 +53,8 @@ client-side estimates, not billed amounts. Telling subagents apart needs Claude 
 
 A request is counted against a node by id: an `agent` node's `agentId`, or the session ids a node records
 (`sessionId`, `sessionIds` or `orchestratorSession`). See
-[the conventions](plugin/reference/conventions.md). Requests that no node claims are reported as unattributed. Usage is
+[the conventions](plugin/reference/conventions.md). Requests made in the same period that no node claims are reported as
+unattributed. Usage is
 local telemetry, not tracked work: export and import deliberately leave it out.
 
 ## Using the `/aura:` skills in Claude Code

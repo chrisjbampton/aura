@@ -1,3 +1,4 @@
+// Responsibility: the stored form of one model API request reported by telemetry.
 namespace Aura.Api.Models;
 
 /// <summary>

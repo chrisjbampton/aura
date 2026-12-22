@@ -42,6 +42,11 @@ namespace Aura.Api.Migrations
                 column: "AgentId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_ApiRequests_At",
+                table: "ApiRequests",
+                column: "At");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_ApiRequests_DedupKey",
                 table: "ApiRequests",
                 column: "DedupKey",

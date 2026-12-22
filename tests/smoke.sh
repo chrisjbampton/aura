@@ -258,6 +258,26 @@ else
     echo "skip identifiers are not stored (the database is not on this machine)"
 fi
 check "usage of a subtree"        '"totals":{"requests":1,"costUsd":0.25,' "$(get "/api/nodes/$run-US/usage")"
+# A run that began after the unclaimed request does not report it.
+make "$(printf '{"type":"agentic-workstream","title":"later run","key":"%s-UL"}' "$run")"
+check "unattributed only in the run's period" '"unattributed":{"requests":0,' "$(get "/api/nodes/$run-UL/usage")"
+
+# The same batch arriving several times at once: every post succeeds and each request is counted once.
+make "$(printf '{"type":"agentic-workstream","title":"concurrent","key":"%s-UC","properties":{"sessionId":"conc-%s"}}' "$run" "$run")"
+codes=""
+for round in 1 2 3; do
+    many="$(record api_request "$run-c$round-1" "conc-$run" "" 0.5 1 1 1 1 1)"
+    for i in 2 3 4 5 6 7 8 9 10; do many="$many,$(record api_request "$run-c$round-$i" "conc-$run" "" 0.5 1 1 1 1 1)"; done
+    printf '{"resourceLogs":[{"scopeLogs":[{"logRecords":[%s]}]}]}' "$many" > "smoke-logs-$run.json"
+    out=$(for i in 1 2 3 4 5 6 7 8; do
+        curl -s -o /dev/null -w '%{http_code} ' -X POST "$base/v1/logs" "${J[@]}" --data-binary "@smoke-logs-$run.json" & done; wait)
+    codes="$codes$out"
+done
+rm -f "smoke-logs-$run.json"
+check "concurrent resends all succeed" 'none failed'     "$([[ "$codes" == *200* && -z "${codes//200 /}" ]] && echo none failed || echo "$codes")"
+check "concurrent resends counted once" '"totals":{"requests":30,' "$(get "/api/nodes/$run-UC/usage")"
+for k in UL UC; do send DELETE "/api/nodes/$run-$k" >/dev/null; done
+
 for k in UA US U; do send DELETE "/api/nodes/$run-$k" >/dev/null; done
 
 ref=$(get "/api/nodes?type=doc&q=$run&includeClosed=true" | sed -n 's/.*"key":"\([^"]*\)".*/\1/p')

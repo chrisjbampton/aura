@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Aura.Api.Migrations
 {
     [DbContext(typeof(AuraDbContext))]
-    [Migration("20261222144419_AddApiRequests")]
+    [Migration("20261222150349_AddApiRequests")]
     partial class AddApiRequests
     {
         /// <inheritdoc />
@@ -80,6 +80,8 @@ namespace Aura.Api.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AgentId");
+
+                    b.HasIndex("At");
 
                     b.HasIndex("DedupKey")
                         .IsUnique();

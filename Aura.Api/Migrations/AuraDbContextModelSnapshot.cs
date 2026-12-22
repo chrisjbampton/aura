@@ -78,6 +78,8 @@ namespace Aura.Api.Migrations
 
                     b.HasIndex("AgentId");
 
+                    b.HasIndex("At");
+
                     b.HasIndex("DedupKey")
                         .IsUnique();
 

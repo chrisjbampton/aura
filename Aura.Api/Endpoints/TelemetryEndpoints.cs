@@ -2,7 +2,9 @@
 using System.IO.Compression;
 using System.Text.Json;
 using Aura.Api.Data;
+using Aura.Api.Models;
 using Aura.Api.Services;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace Aura.Api.Endpoints;
@@ -72,7 +74,28 @@ public static class TelemetryEndpoints
         var keys = parsed.Requests.Select(r => r.DedupKey).Where(k => k != null).ToList();
         var known = (await db.ApiRequests.Where(r => keys.Contains(r.DedupKey)).Select(r => r.DedupKey!).ToListAsync())
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        db.ApiRequests.AddRange(parsed.Requests.Where(r => r.DedupKey == null || known.Add(r.DedupKey)));
-        await db.SaveChangesAsync();
+        List<ApiRequest> fresh = [.. parsed.Requests.Where(r => r.DedupKey == null || known.Add(r.DedupKey))];
+        db.ApiRequests.AddRange(fresh);
+        try { await db.SaveChangesAsync(); }
+        catch (DbUpdateException ex) when (IsDuplicate(ex)) { await StoreEachAsync(db, fresh); }
     }
+
+    /// <summary>
+    /// For when another batch stored one of the same requests between the look-up and the save, which undoes the whole
+    /// save: each is saved on its own, and those already there are passed over.
+    /// </summary>
+    static async Task StoreEachAsync(AuraDbContext db, IReadOnlyList<ApiRequest> requests)
+    {
+        foreach (var request in requests)
+        {
+            db.ChangeTracker.Clear();
+            request.Id = 0;
+            db.ApiRequests.Add(request);
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateException ex) when (IsDuplicate(ex)) { }
+        }
+    }
+
+    static bool IsDuplicate(DbUpdateException ex) =>
+        ex.InnerException is SqliteException { SqliteExtendedErrorCode: 2067 /* SQLITE_CONSTRAINT_UNIQUE */ };
 }

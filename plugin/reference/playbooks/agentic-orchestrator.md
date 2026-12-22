@@ -52,6 +52,22 @@ while :; do
 done
 ```
 
-## 6. Hand over
+## 6. Final report
+When the run's work is all finished, report it to the person before handing over, and keep a copy as an artifact of the
+scope. Take the figures from Aura, not from memory, and say "not recorded" where there is nothing to take them from.
+- **Sources:** `get_usage(<KEY>)` for tokens, estimated cost and agent time (and on a feature or story for its own);
+  `get_tree(<KEY>, includeClosed=true)` for the items; `get_node(<item>)` for each item's events, which carry its status
+  changes and answers, with their times.
+- **Time:** elapsed for the run and for each feature and story (first `InProgress` to last `Done`), agent time beside
+  it, and how much of the elapsed time was spent waiting: on the person (`Waiting` until the next status change) and at
+  gates (waiting until the `answer`).
+- **Tokens and cost:** by role and model, and per item. Say that costs are client-side estimates, how much was the
+  orchestrator session's (the whole session, not only this run), and anything unrecorded or unattributed.
+- **Rework:** fix rounds (developer agents on a story beyond the first) per story, and failed gates (answers asking for
+  changes, or decisions of `changes`).
+- **Throughput:** stories finished, art assets delivered, and the proposals raised and how each was sorted (accepted,
+  dropped, or still with the person).
+
+## 7. Hand over
 Before ending: record what is in flight (`add_event` on the scope), then clear the claim with
 `update_node(<KEY>, properties={"orchestratorSession": null, "orchestratorSeenAt": null})`.
