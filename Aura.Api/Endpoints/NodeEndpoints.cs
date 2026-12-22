@@ -8,7 +8,7 @@ namespace Aura.Api.Endpoints;
 
 public static class NodeEndpoints
 {
-    const int MaxEventText = 4000;
+    internal const int MaxEventText = 4000;
 
     public static void MapNodeEndpoints(this WebApplication app)
     {
@@ -23,6 +23,8 @@ public static class NodeEndpoints
         g.MapGet("/{keyOrId}/context", ContextEndpoint.GetContext);
         g.MapGet("/{keyOrId}/authored", AuthoredEventsEndpoint.GetAuthored);
         g.MapPost("/{keyOrId}/events", AddEvent);
+        g.MapPost("/{keyOrId}/answer", AnswerEndpoint.PostAnswer);
+        g.MapPost("/{keyOrId}/resume", ResumeEndpoint.Resume);
         g.MapPost("/{keyOrId}/links", AddLink);
     }
 
@@ -273,7 +275,7 @@ public static class NodeEndpoints
 
     // ---- update -----------------------------------------------------------------------------------------
 
-    record UpdateNodeRequest(string? Key = null, string? Type = null, string? Title = null, string? Status = null,
+    internal record UpdateNodeRequest(string? Key = null, string? Type = null, string? Title = null, string? Status = null,
         int? Priority = null, string? Body = null, string? Tags = null, string? AddTags = null, string? RemoveTags = null,
         string? SourceType = null, string? SourceId = null, bool? MarkSynced = null, DateTime? SyncedAt = null,
         DateTime? SnoozedUntil = null, int? SnoozeDays = null, bool? Unsnooze = null,
@@ -334,7 +336,7 @@ public static class NodeEndpoints
         }
     }
 
-    static async Task<IResult?> ApplyUpdateAsync(AuraDbContext db, Node node, UpdateNodeRequest req, List<string> warnings)
+    internal static async Task<IResult?> ApplyUpdateAsync(AuraDbContext db, Node node, UpdateNodeRequest req, List<string> warnings)
     {
         var now = DateTime.UtcNow;
 

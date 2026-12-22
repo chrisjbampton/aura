@@ -79,7 +79,7 @@ make "$(printf '{"type":"epic","title":"silent","key":"%s-X2","parentKey":"%s-X1
 make "$(printf '{"type":"story","title":"mid","key":"%s-X3","parentKey":"%s-X2","properties":{"context":"ctx-mid"}}' "$run" "$run")"
 make "$(printf '{"type":"task","title":"leaf","key":"%s-X4","parentKey":"%s-X3","properties":{"context":"ctx-own"}}' "$run" "$run")"
 context=$(get "/api/nodes/$run-X4/context")
-document="## Context from project $run-X1: top\n\nctx-top\n\n## Context from story $run-X3: mid\n\nctx-mid\n\n## Context from task $run-X4: leaf\n\nctx-own"
+document="Where two levels disagree, the nearer one wins: an item over its epic, an epic over its scope.\\n\\n## Context from project $run-X1: top\n\nctx-top\n\n## Context from story $run-X3: mid\n\nctx-mid\n\n## Context from task $run-X4: leaf\n\nctx-own"
 check "context is inherited in order and labelled" "\"markdown\":\"$document\"" "$context"
 size=$(printf '%b' "$document" | wc -c | tr -d ' ')
 check "context size"            "\"totalChars\":$size"      "$context"
@@ -95,6 +95,42 @@ if [ -n "${MCP_DLL:-}" ]; then
     check "mcp get_context returns the document" "$document" "$reply"
 fi
 for k in X4 X3 X2 X1; do send DELETE "/api/nodes/$run-$k" >/dev/null; done
+
+# Answering what waits on the person.
+make "$(printf '{"type":"task","title":"gate","key":"%s-G1","status":"Waiting","tags":"gate"}' "$run")"
+make "$(printf '{"type":"task","title":"ask","key":"%s-Q1","status":"Waiting","properties":{"options":["a","b"],"recommended":"a"}}' "$run")"
+check "changes need a note"    'Say what should change'   "$(send POST /api/nodes/$run-G1/answer '{"decision":"changes"}')"
+send POST /api/nodes/$run-G1/answer '{"decision":"changes","note":"smaller"}' >/dev/null
+gate=$(get /api/nodes/$run-G1)
+check "changes leave the gate open" '"status":"InProgress"' "$gate"
+check "answer event recorded"  '"kind":"answer"'          "$gate"
+send POST /api/nodes/$run-G1/answer '{"decision":"approved"}' >/dev/null
+gate=$(get /api/nodes/$run-G1)
+check "approval closes the gate" '"status":"Done"'        "$gate"
+check "decision recorded"      '"decision":"approved"'    "$gate"
+check "closed cannot be answered" 'is already Done'       "$(send POST /api/nodes/$run-G1/answer '{"decision":"approved"}')"
+send POST /api/nodes/$run-Q1/answer '{"answer":"b"}' >/dev/null
+check "question answered"      '"answer":"b"'             "$(get /api/nodes/$run-Q1)"
+
+# Resume: only ever a dry run here, so that nothing is launched; the refusals are what matter.
+dry() { send POST /api/nodes/$1/resume '{"dryRun":true}'; }
+session=11111111-2222-3333-4444-555555555555
+repo=$(mktemp -d); repo=$(if command -v cygpath >/dev/null; then cygpath -m "$repo"; else echo "$repo"; fi)
+scope() { make "$(printf '{"type":"agentic-workstream","title":"r","key":"%s-%s","properties":{"orchestratorSession":"%s","repo":"%s"}}' "$run" "$1" "$2" "$3")"; }
+scope O1 "$session" "$repo"; scope O2 'x; calc' "$repo"; scope O3 "$session" 'relative/dir'; scope O4 "$session" "$repo/missing"
+check "resume builds a command"  "claude --resume '$session'" "$(dry $run-O1 | sed 's/\\u0027/'"'"'/g')"
+check "resume launches nothing"  '"launched":false'           "$(dry $run-O1)"
+check "refuses a bad session id" 'is not a session id'        "$(dry $run-O2)"
+check "refuses a relative repo"  'not an existing folder'     "$(dry $run-O3)"
+check "refuses a missing repo"   'not an existing folder'     "$(dry $run-O4)"
+check "refuses to launch bad values" '400'                    "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$base/api/nodes/$run-O2/resume" "${J[@]}" -d '{"dryRun":false}')"
+scope "O5';x" "$session" "$repo"
+check "refuses a key with shell syntax" 'not allowed in a command' "$(dry "$run-O5%27%3Bx")"
+check "resume refuses a non-JSON body" '415'              "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$base/api/nodes/$run-O1/resume" -H "Content-Type: text/plain" -d '{}')"
+check "resume needs a scope"     'can be resumed'             "$(dry $run-Q1)"
+check "template cannot quote a value" 'no quotes' "$(send PUT /api/settings '{"resumeCommand":"claude --resume \"{session}\""}' | sed 's/Do not put quotes around/no quotes/')"
+check "template needs the session" 'must contain'             "$(send PUT /api/settings '{"resumeCommand":"claude"}')"
+for k in G1 Q1 O1 O2 O3 O4 "O5%27%3Bx"; do send DELETE "/api/nodes/$run-$k" >/dev/null; done
 
 # Document preview: only files under an allowed root are served.
 tmp=$(mktemp -d); mkdir "$tmp/allowed" "$tmp/outside"

@@ -31,6 +31,7 @@ public static class ContextEndpoint
             .ToList();
 
         var effective = EffectiveContext.From(sections);
-        return Results.Ok(new { node.Key, effective.Sections, effective.Markdown, effective.TotalChars });
+        var preamble = effective.Sections.Count > 0 ? EffectiveContext.Precedence : null;
+        return Results.Ok(new { node.Key, preamble, effective.Sections, effective.Markdown, effective.TotalChars });
     }
 }

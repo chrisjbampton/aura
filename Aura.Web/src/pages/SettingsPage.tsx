@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { EXPORT_URL, getSettings, importData, saveSettings } from '../api/settings'
 import { useTheme, type Theme } from '@/lib/theme'
 import { PreviewRootsCard } from '@/components/PreviewRootsCard'
+import { SettingsAgentsCard } from '@/components/SettingsAgentsCard'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -77,6 +78,8 @@ export function SettingsPage() {
       </Card>
 
       <PreviewRootsCard roots={data?.docs.previewRoots} example={example} />
+
+      <SettingsAgentsCard settings={data} />
 
       <Card>
         <CardHeader><CardTitle className="text-base">Backup and sharing</CardTitle></CardHeader>

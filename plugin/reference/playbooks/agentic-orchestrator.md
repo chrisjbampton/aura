@@ -1,0 +1,54 @@
+# Orchestrating an agentic workstream
+
+For the session that runs an `agentic-workstream`: it plans, starts agents, and passes work between them and the person.
+**The project's own process wins over this playbook** (step 2). `<KEY>` is the scope, `<API>` the Aura server
+(`http://localhost:5100` unless configured otherwise). Not yet proven in practice.
+
+## 1. Claim the scope
+`update_node(<KEY>, properties=…)` with `orchestrator` (a display name), `orchestratorSession` (your session id), `repo`
+(the full path of the folder this session runs in) and `orchestratorSeenAt` (now, ISO 8601 UTC). The session id is the
+name of your transcript file, `~/.claude/projects/<folder>/<session id>.jsonl`; if unsure which file is yours, take the
+newest one that mentions `<KEY>`.
+
+**Keep the heartbeat:** refresh `orchestratorSeenAt` at least every 5 minutes while you work. After 10 minutes the web UI
+reports the orchestrator as not running and offers to start another.
+
+## 2. Read the rules
+`properties.process` (a process document) if set, and the repository's `CLAUDE.md`. Then `get_context(<KEY>)`.
+
+## 3. Pick up what has happened
+- **Answers:** items with `properties.answeredAt` newer than the scope's previous `orchestratorSeenAt` (each has an
+  `answer` event). Put what was decided into `context` on the work it affects. An approved gate or answered question is
+  already Done; a gate with `decision: "changes"` is open: give the note to whoever reworks it, and set it `Waiting`
+  again when the rework is ready.
+- **Proposed** items: accept (`Pending`), drop (`Done`, with a note why) or ask the person.
+- **Agent nodes** whose agent is no longer running: set `Done` or `Failed` with `result` and `endedAt`.
+
+Do this before refreshing the heartbeat, which marks the answers as picked up.
+
+## 4. Continue the plan
+Take what is ready (`get_tree(<KEY>)`: Pending, nothing open in `blocked-by`), give each agent its work item key and its
+own agent node key, and record it as the conventions describe. A brief tells the agent to read `get_context(<item>)` at
+the start and at each milestone, to comment as itself, and never to write `context`.
+
+**Needing the person:** set the item `Waiting` with `properties.waitingOn` (the question), and `options` and
+`recommended` where you can. Carry on with everything that does not depend on it.
+
+## 5. While waiting, watch
+When only the person can unblock you, run this in the background rather than idling or ending; it keeps the heartbeat
+and exits when an answer arrives, which wakes you. Then go to step 3.
+
+```bash
+API=<API>; KEY=<KEY>; since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+while :; do
+  curl -s "$API/api/nodes/$KEY/tree?depth=10&includeClosed=true&full=true&limit=5000" |
+    grep -o '"answeredAt":"[^"]*"' | cut -d'"' -f4 | awk -v s="$since" '$0 > s { f = 1 } END { exit !f }' && break
+  curl -s -X PUT "$API/api/nodes/$KEY" -H 'Content-Type: application/json' \
+    -d "{\"properties\":{\"orchestratorSeenAt\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"},\"silent\":true}" >/dev/null
+  sleep 60
+done
+```
+
+## 6. Hand over
+Before ending: record what is in flight (`add_event` on the scope), then clear the claim with
+`update_node(<KEY>, properties={"orchestratorSession": null, "orchestratorSeenAt": null})`.

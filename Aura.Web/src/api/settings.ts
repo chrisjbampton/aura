@@ -2,6 +2,7 @@ import axios from 'axios'
 import { apiClient, API_BASE } from './client'
 
 export type AppSettings = {
+  userName?: string; resumeCommand?: string; resumeCommandDefault?: string
   docs: {
     workItemsRoot: string; archiveRoot: string; workItemsExists: boolean; archiveIsDefault: boolean; previewRoots: string[]
   }
@@ -15,7 +16,7 @@ export async function getSettings(): Promise<AppSettings> {
 
 /** A field left undefined is unchanged; an empty string (or list) clears it. */
 export async function saveSettings(body: {
-  workItemsRoot?: string; archiveRoot?: string; previewRoots?: string[]
+  workItemsRoot?: string; archiveRoot?: string; previewRoots?: string[]; userName?: string; resumeCommand?: string
 }): Promise<AppSettings> {
   try {
     const { data } = await apiClient.put<AppSettings>('/api/settings', body)

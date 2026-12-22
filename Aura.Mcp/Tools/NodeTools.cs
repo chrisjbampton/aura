@@ -54,7 +54,7 @@ public static class NodeTools
         [Description("Max events to return (default 20).")] int? eventLimit = null)
         => Get(http, $"/api/nodes/{Uri.EscapeDataString(key)}" + Query(("eventLimit", eventLimit?.ToString())));
 
-    [McpServerTool(Name = "get_context"), Description("Get the context to work a node by, as one markdown document: the guidance on each node above it, broadest first, then its own, each under a heading naming its source. Agents read it at the start and again at each milestone, and never write it.")]
+    [McpServerTool(Name = "get_context"), Description("Get the context to work a node by, as one markdown document: the guidance on each node above it, broadest first, then its own, each under a heading naming its source. Where two levels disagree, the nearer one wins (item over epic over scope). Agents read it at the start and again at each milestone, and never write it.")]
     public static async Task<string> GetContext(
         HttpClient http,
         [Description("Node key (e.g. PLAT-250, N-42) or numeric id.")] string key)
@@ -80,7 +80,7 @@ public static class NodeTools
         [Description("Type-specific fields as a JSON object string, e.g. {\"nextStep\":\"…\",\"waitingOn\":\"…\"}.")] string? properties = null,
         [Description("Key of the parent node — creates the 'parent' relation in the same call.")] string? parentKey = null,
         [Description("Hide until this UTC time (ISO 8601).")] string? snoozedUntil = null,
-        [Description("Who is writing — session id or 'chris'.")] string? author = null,
+        [Description("Who is writing — session id or the user's name.")] string? author = null,
         [Description("If true, return only {ok, id, key, version, warnings}.")] bool silent = false)
     {
         if (!TryParseObject(properties, out var props, out var error)) return error;
@@ -113,7 +113,7 @@ public static class NodeTools
         [Description("Clear the snooze so the node shows again now.")] bool? unsnooze = null,
         [Description("JSON object string merged into properties, e.g. {\"nextStep\":\"…\",\"jira\":{\"status\":\"In Review\"}}. A null value removes that key.")] string? properties = null,
         [Description("A note recorded as an event (joined onto the status event if status also changed).")] string? note = null,
-        [Description("Who is writing — session id or 'chris'.")] string? author = null,
+        [Description("Who is writing — session id or the user's name.")] string? author = null,
         [Description("Optional optimistic lock: the 'version' from get_node. If the node changed since, the update is refused with a conflict.")] string? expectedVersion = null,
         [Description("If true, return only {ok, id, key, version, warnings}.")] bool silent = false,
         [Description("Only with status 'Done': also set every still-open descendant (via parent relations) to Done, like the web UI's prompt. Descendants already in a closed status (Done, Merged, Failed...) are left alone. The warnings list the keys changed. If you set a node to Done WITHOUT this and the response warns about open descendants, ask the user whether to mark them Done too, and only if they agree repeat the call with cascadeDescendants=true.")] bool? cascadeDescendants = null)
@@ -136,7 +136,7 @@ public static class NodeTools
         [Description("Node key or numeric id.")] string key,
         [Description("The note text.")] string text,
         [Description("Event kind, default 'note' (e.g. comment, decision).")] string? kind = null,
-        [Description("Who wrote it — session id or 'chris'.")] string? author = null,
+        [Description("Who wrote it — session id or the user's name.")] string? author = null,
         [Description("If true, return only {ok, eventId}.")] bool silent = false)
         => Post(http, $"/api/nodes/{Uri.EscapeDataString(key)}/events", new { text, kind, author, silent });
 
@@ -147,7 +147,7 @@ public static class NodeTools
         [Description("Relation type: parent, blocked-by, related, links, or any other (unknown types give a warning).")] string type,
         [Description("The other node (key or id).")] string target,
         [Description("If true, remove the relation instead.")] bool remove = false,
-        [Description("Who added it — session id or 'chris'.")] string? createdBy = null)
+        [Description("Who added it — session id or the user's name.")] string? createdBy = null)
         => remove
             ? Delete(http, $"/api/nodes/{Uri.EscapeDataString(key)}/edges" + Query(("type", type), ("target", target)))
             : Post(http, $"/api/nodes/{Uri.EscapeDataString(key)}/edges", new { type, target, createdBy });
@@ -163,7 +163,7 @@ public static class NodeTools
         [Description("Stable id for de-duplication, e.g. 'org/repo#123' or a Slack message ts. Defaults to the url.")] string? sourceId = null,
         [Description("Status of the reference, e.g. Open, Merged (for a pr).")] string? status = null,
         [Description("Relation type used to attach it. Default 'links'.")] string? relation = null,
-        [Description("Who added it — session id or 'chris'.")] string? author = null,
+        [Description("Who added it — session id or the user's name.")] string? author = null,
         [Description("What sort of artifact it is, e.g. review-page, design-note, screenshot, contact-sheet, report, log.")] string? kind = null)
         => Post(http, $"/api/nodes/{Uri.EscapeDataString(key)}/links", new { type, title, url, sourceType, sourceId, status, relation, author, kind });
 

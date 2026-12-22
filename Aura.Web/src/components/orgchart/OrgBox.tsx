@@ -6,7 +6,9 @@ import { isQuiet, prop, QUIET_LABEL, runTime } from '@/lib/agents'
 import type { OrgNode } from '@/lib/orgchart'
 import { fmtDuration } from '@/lib/time'
 import { cn } from '@/lib/utils'
-import { isGate, isProposed } from '@/lib/workstream'
+import { isGate, type AnswerKind } from '@/lib/attention'
+import { isProposed } from '@/lib/workstream'
+import { AnswerDialog } from '@/components/answer/AnswerDialog'
 
 const BOX = 'block w-56 rounded-md border bg-card px-3 py-2 text-left text-xs shadow-sm hover:ring-2 hover:ring-ring'
 
@@ -52,8 +54,10 @@ function WorkBox({ entry }: { entry: OrgNode }) {
 }
 
 /** One box of the chart, with the control that folds its branch away. */
-export function OrgBox({ entry, done, collapsed, onToggle, now }: {
+export function OrgBox({ entry, done, collapsed, onToggle, now, asked }: {
   entry: OrgNode
+  /** Set when this item is waiting on the person. */
+  asked?: AnswerKind
   done: boolean
   collapsed: boolean
   onToggle: () => void
@@ -62,7 +66,12 @@ export function OrgBox({ entry, done, collapsed, onToggle, now }: {
   const count = entry.children.length
   return (
     <div className="flex items-start gap-1">
-      {entry.isAgent ? <AgentBox entry={entry} done={done} now={now} /> : <WorkBox entry={entry} />}
+      {entry.isAgent ? <AgentBox entry={entry} done={done} now={now} /> : (
+        <div>
+          <WorkBox entry={entry} />
+          {asked && <div className="mt-1 flex justify-end"><AnswerDialog node={entry.node} kind={asked} /></div>}
+        </div>
+      )}
       {count > 0 && (
         <button type="button" onClick={onToggle} aria-expanded={!collapsed}
           aria-label={`${collapsed ? 'Expand' : 'Collapse'} ${entry.node.key}`}

@@ -1,6 +1,7 @@
 // What a workstream page shows, derived from one work tree.
 import type { EdgePeer, NodeTree, TreeNode } from '@/types/nodes'
 import { AGENT_TYPE, isRunning, prop } from './agents'
+import { answerKind, question, type AnswerKind } from './attention'
 
 // Children that are references to things rather than work to be done.
 const REFERENCE_TYPES = new Set([AGENT_TYPE, 'pr', 'slack', 'email', 'meeting', 'doc', 'datadog', 'link'])
@@ -77,24 +78,19 @@ export function statusCounts(items: WorkItem[]): [string, number][] {
 }
 
 export const isProposed = (node: TreeNode) => statusIs(node, 'proposed')
-export const isGate = (node: TreeNode) => (node.tags ?? '').toLowerCase().split(',').includes('gate')
 const statusIs = (node: TreeNode, ...names: string[]) => names.includes((node.status ?? '').toLowerCase())
 
 export interface Attention {
   node: TreeNode
+  kind: AnswerKind
   reason: string
 }
 
-/** Items that need the user: waiting or escalated, and gates that can be acted on now. */
+/** Items that need the user: questions, and gates that can be judged now. */
 export function waitingOnYou(model: WorkModel): Attention[] {
   return model.items.flatMap(({ node, blockers }) => {
-    if (isProposed(node)) return []
-    if (statusIs(node, 'waiting', 'escalated')) {
-      const escalation = node.properties?.escalation as { question?: string } | undefined
-      return [{ node, reason: escalation?.question ?? prop(node, 'waitingOn') ?? node.status! }]
-    }
-    const open = !model.closed(node.status) && !statusIs(node, 'blocked') && blockers.length === 0
-    return isGate(node) && open ? [{ node, reason: 'Gate' }] : []
+    const kind = answerKind(node, { closed: model.closed(node.status), blocked: blockers.length > 0 })
+    return kind ? [{ node, kind, reason: question(node) ?? (kind === 'gate' ? 'Gate' : node.status!) }] : []
   })
 }
 

@@ -1,9 +1,11 @@
 import axios from 'axios'
 import { apiClient } from './client'
+import { getSettings } from './settings'
 import type {
-  Counts, ListParams, NodeDetail, NodeFull, NodeList, NodeTree, UpdateBody, Vocab, WriteResult, AuthoredEvent, EffectiveContext } from '../types/nodes'
+  Counts, ListParams, NodeDetail, NodeFull, NodeList, NodeTree, UpdateBody, Vocab, WriteResult, AnswerBody, Resume, AuthoredEvent, EffectiveContext } from '../types/nodes'
 
-const AUTHOR = 'chris'
+/** The name set on the Settings page, read at the time of writing so that a change takes effect at once. */
+const currentUser = async () => (await getSettings()).userName ?? 'user'
 
 /** Turns an API error body ({error}) into a thrown Error so react-query surfaces it. */
 function fail(e: unknown): never {
@@ -58,15 +60,25 @@ export async function listAuthoredEvents(key: string): Promise<{ count: number; 
   return expect(data, Array.isArray(data.events))
 }
 
+export async function answerNode(key: string, body: AnswerBody): Promise<void> {
+  await apiClient.post(`/api/nodes/${enc(key)}/answer`, body).catch(fail)
+}
+
+/** With dryRun, only says what resuming would run. */
+export async function resumeOrchestrator(key: string, dryRun: boolean): Promise<Resume> {
+  const { data } = await apiClient.post<Resume>(`/api/nodes/${enc(key)}/resume`, { dryRun }).catch(fail)
+  return expect(data, Array.isArray(data.problems))
+}
+
 export async function updateNode(key: string, body: UpdateBody): Promise<WriteResult> {
-  const { data } = await apiClient.put<WriteResult>(`/api/nodes/${enc(key)}`, { author: AUTHOR, silent: true, ...body }).catch(fail)
+  const { data } = await apiClient.put<WriteResult>(`/api/nodes/${enc(key)}`, { author: await currentUser(), silent: true, ...body }).catch(fail)
   return data
 }
 
 export async function createNode(body: {
   type: string; title: string; key?: string; status?: string; priority?: number; parentKey?: string
 }): Promise<{ key: string; warnings?: string[]; existing?: boolean }> {
-  const { data } = await apiClient.post('/api/nodes', { author: AUTHOR, silent: true, ...body }).catch(fail)
+  const { data } = await apiClient.post('/api/nodes', { author: await currentUser(), silent: true, ...body }).catch(fail)
   return data
 }
 
@@ -75,15 +87,15 @@ export async function deleteNode(key: string): Promise<void> {
 }
 
 export async function addEvent(key: string, text: string): Promise<void> {
-  await apiClient.post(`/api/nodes/${enc(key)}/events`, { text, author: AUTHOR, silent: true }).catch(fail)
+  await apiClient.post(`/api/nodes/${enc(key)}/events`, { text, author: await currentUser(), silent: true }).catch(fail)
 }
 
 export async function addLink(key: string, body: { type: string; title: string; url?: string }): Promise<void> {
-  await apiClient.post(`/api/nodes/${enc(key)}/links`, { author: AUTHOR, ...body }).catch(fail)
+  await apiClient.post(`/api/nodes/${enc(key)}/links`, { author: await currentUser(), ...body }).catch(fail)
 }
 
 export async function addEdge(key: string, type: string, target: string): Promise<WriteResult> {
-  const { data } = await apiClient.post<WriteResult>(`/api/nodes/${enc(key)}/edges`, { type, target, createdBy: AUTHOR }).catch(fail)
+  const { data } = await apiClient.post<WriteResult>(`/api/nodes/${enc(key)}/edges`, { type, target, createdBy: await currentUser() }).catch(fail)
   return data
 }
 

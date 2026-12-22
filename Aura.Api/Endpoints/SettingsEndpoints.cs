@@ -14,13 +14,17 @@ public static class SettingsEndpoints
         g.MapPut("", PutSettings);
     }
 
-    record SettingsRequest(string? WorkItemsRoot = null, string? ArchiveRoot = null, string[]? PreviewRoots = null);
+    record SettingsRequest(string? WorkItemsRoot = null, string? ArchiveRoot = null, string[]? PreviewRoots = null,
+        string? UserName = null, string? ResumeCommand = null);
 
     static async Task<IResult> GetSettings(AuraDbContext db, IConfiguration config)
     {
         var roots = await DocsSettings.LoadAsync(db);
         return Results.Ok(new
         {
+            userName = await UserName.LoadAsync(db),
+            resumeCommand = await ResumeCommand.TemplateAsync(db),
+            resumeCommandDefault = ResumeCommand.DefaultTemplate,
             docs = new
             {
                 workItemsRoot = roots.WorkItems ?? "",
@@ -40,7 +44,7 @@ public static class SettingsEndpoints
         });
     }
 
-    /// <summary>Sets the docs folders. A null field is left alone; an empty string (or empty list) clears it.</summary>
+    /// <summary>Sets the settings. A null field is left alone; an empty string (or empty list) clears it.</summary>
     static async Task<IResult> PutSettings(AuraDbContext db, IConfiguration config, SettingsRequest req)
     {
         if (DocsSettings.Validate(req.WorkItemsRoot, mustExist: true) is { } e1) return Results.BadRequest(new { error = e1 });
@@ -49,6 +53,9 @@ public static class SettingsEndpoints
 
         foreach (var root in req.PreviewRoots ?? [])
             if (DocsSettings.Validate(root, mustExist: true) is { } e3) return Results.BadRequest(new { error = e3 });
+
+        if (req.UserName?.Trim().Length > 100) return Results.BadRequest(new { error = "The name is limited to 100 characters" });
+        if (ResumeCommand.ValidateTemplate(req.ResumeCommand) is { } e4) return Results.BadRequest(new { error = e4 });
 
         async Task Set(string key, string? value)
         {
@@ -61,6 +68,8 @@ public static class SettingsEndpoints
         await Set(DocsSettings.WorkItemsKey, req.WorkItemsRoot);
         await Set(DocsSettings.ArchiveKey, req.ArchiveRoot);
         await Set(DocumentPreview.RootsKey, req.PreviewRoots == null ? null : DocumentPreview.Serialize(req.PreviewRoots));
+        await Set(UserName.Key, req.UserName);
+        await Set(ResumeCommand.TemplateKey, req.ResumeCommand);
         await db.SaveChangesAsync();
         return await GetSettings(db, config);
     }

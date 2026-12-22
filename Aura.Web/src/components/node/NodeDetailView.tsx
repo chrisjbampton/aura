@@ -15,8 +15,10 @@ import { StatusBadge, TypeBadge, Warnings } from '@/components/NodeBits'
 import { useDonePrompt } from '@/components/DescendantsDialog'
 import { ArtifactList } from '@/components/ArtifactList'
 import { AGENT_TYPE, hasRunningAgent, POLL_IDLE_MS, POLL_RUNNING_MS } from '@/lib/agents'
+import { AnswerControls } from '@/components/answer/AnswerControls'
 import { AuthoredCommentsCard } from '@/components/node/AuthoredCommentsCard'
 import { ContextCard } from '@/components/node/ContextCard'
+import { answerKind, question } from '@/lib/attention'
 import { CONTEXT_PROPERTY, ownContext, withoutContext } from '@/lib/context'
 import { collectArtifacts } from '@/lib/artifacts'
 import { useDraft } from '@/lib/useDraft'
@@ -130,6 +132,13 @@ function Editor({ data, vocab, onChanged, onDeleted, warnings, setWarnings, erro
   const parentEdge = edges.out.find((e) => e.type === 'parent')
 
   const details = [title, status, priority, tags]
+  const closedStatus = (s?: string) => vocab?.statuses.some((v) => v.closed && v.value.toLowerCase() === s?.toLowerCase()) ?? false
+  // Only its own dependencies are known here; the work views also count those inherited from above.
+  const asked = vocab && answerKind(node, {
+    closed: closedStatus(node.status),
+    blocked: edges.out.some((e) => e.type === 'blocked-by' && !closedStatus(e.status)),
+  })
+
   const detailsDirty = details.some((d) => d.dirty)
   const overtaken = Object.entries({ title, status, priority, tags, body, context, properties: props })
     .filter(([, d]) => d.overtaken).map(([name]) => name)
@@ -181,6 +190,13 @@ function Editor({ data, vocab, onChanged, onDeleted, warnings, setWarnings, erro
 
       {error && <div className="rounded-md border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300 text-sm p-2">{error}</div>}
       <Warnings items={warnings} />
+      {asked && (
+        <div className="space-y-2 rounded-md border border-orange-300 bg-orange-50 p-3 dark:border-orange-800 dark:bg-orange-950/40">
+          <div className="text-sm font-semibold text-orange-900 dark:text-orange-300">Waiting on you</div>
+          <p className="text-sm">{question(node) ?? (asked === 'gate' ? 'This gate needs your decision.' : 'This is waiting for your answer.')}</p>
+          <div className="max-w-2xl"><AnswerControls node={node} kind={asked} /></div>
+        </div>
+      )}
       {overtaken.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-400 bg-amber-50 p-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
           Changed elsewhere while you were editing: {overtaken.join(', ')}. Saving replaces it.

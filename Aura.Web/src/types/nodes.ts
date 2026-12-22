@@ -83,9 +83,27 @@ export interface ContextSection {
 /** /nodes/{key}/context: what an agent working the node is handed. */
 export interface EffectiveContext {
   key: string
+  /** How to read levels that disagree; absent when there is no context. */
+  preamble?: string
   sections: ContextSection[]
   markdown: string
   totalChars: number
+}
+
+export interface AnswerBody {
+  decision?: 'approved' | 'changes'
+  answer?: string
+  note?: string
+}
+
+/** /nodes/{key}/resume: how to carry on a scope's orchestrator. */
+export interface Resume {
+  command?: string
+  shell: 'powershell' | 'sh'
+  repo?: string
+  workItem: string
+  problems: { field: string; message: string }[]
+  canLaunch: boolean
 }
 
 export interface AuthoredEvent {

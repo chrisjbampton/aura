@@ -13,6 +13,9 @@ public sealed record EffectiveContext(IReadOnlyList<ContextSection> Sections, st
 {
     public const string Property = "context";
 
+    /// <summary>How to read levels that disagree. Heads every document that has any context.</summary>
+    public const string Precedence = "Where two levels disagree, the nearer one wins: an item over its epic, an epic over its scope.";
+
     /// <summary>The node's own context, or null when it has none.</summary>
     public static string? Read(string? properties)
     {
@@ -26,7 +29,9 @@ public sealed record EffectiveContext(IReadOnlyList<ContextSection> Sections, st
     /// <param name="broadestFirst">The sections in the order they are to be read.</param>
     public static EffectiveContext From(IReadOnlyList<ContextSection> broadestFirst)
     {
-        var markdown = string.Join("\n\n", broadestFirst.Select(s => $"## Context from {s.Type} {s.Key}: {s.Title}\n\n{s.Context}"));
+        var blocks = broadestFirst.Select(s => $"## Context from {s.Type} {s.Key}: {s.Title}\n\n{s.Context}").ToList();
+        if (blocks.Count > 0) blocks.Insert(0, Precedence);
+        var markdown = string.Join("\n\n", blocks);
         return new EffectiveContext(broadestFirst, markdown, markdown.Length);
     }
 }

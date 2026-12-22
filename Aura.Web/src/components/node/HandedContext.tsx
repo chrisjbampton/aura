@@ -22,6 +22,7 @@ export function HandedContext({ nodeKey, pollMs }: { nodeKey: string; pollMs: nu
         <p className="text-xs font-medium text-amber-700 dark:text-amber-300">Long context: consider pointing to documents instead.</p>
       )}
       {error && <p className="text-xs text-destructive">{(error as Error).message}</p>}
+      {open && data?.preamble && <p className="text-xs text-muted-foreground">{data.preamble}</p>}
       {open && data && (data.sections.length === 0
         ? <p className="text-sm text-muted-foreground">No context is set on this node or anything above it.</p>
         : data.sections.map((s) => (

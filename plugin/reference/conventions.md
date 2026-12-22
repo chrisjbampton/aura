@@ -72,6 +72,14 @@ The web UI's **Agentic work** and **Agents** pages are drawn from these conventi
 - A run of the agentic process is a node of type `agentic-workstream`: one scope, with its work, gates and agents under
   it. It works like a `workstream`, and keeps such runs apart from ordinary ones. The orchestrator sets
   `properties.orchestrator` (who is running it) and `properties.scopeSince` (when this scope began).
+- **Heartbeat:** the orchestrator also keeps `properties.orchestratorSession` (its Claude Code session id),
+  `orchestratorSeenAt` (ISO 8601, refreshed every few minutes while it runs), `repo` (the full path of the folder the
+  session runs in: a session only resumes from there) and optionally `process` (the project's process document). With
+  nothing heard for 10 minutes on an open scope, the web UI says it is not running and offers to resume it.
+- **Waiting on the person:** an agent that needs them sets its item `Waiting` with `properties.waitingOn` (the
+  question), and `options` (strings) and `recommended` (one of them) where it can, then **finishes; it does not wait**.
+  A task tagged `gate` is approved or sent back instead. The web UI records the reply as an `answer` event and
+  `answeredAt`, with `answer` and status `Done`, or for a gate `decision` = `approved` (Done) or `changes` (stays open).
 
 - Work is `agentic-workstream` (or `workstream`) → `epic` → `story` / `task` / `art` through `parent` (`art` is one asset to generate, under the
   work item that needs it); dependencies are `blocked-by`. Tag a task `gate` when
@@ -83,6 +91,7 @@ The web UI's **Agentic work** and **Agents** pages are drawn from these conventi
   `startedAt`, `endedAt`, `result`. Status `InProgress` while running, then `Done` or `Failed`.
 - **Context** is guidance for whoever works a node: `properties.context`, a markdown string, on any node. What an agent
   is handed is the context of every node above its work item, broadest first, then the item's own (`get_context(key)`).
+  **Where two levels disagree, the nearer one wins** (item over epic over scope).
   Only the person and the orchestrator write it; **agents read it and never write it**, at the start and again at each
   milestone. Keep it short (the web UI warns past about 4,000 characters) and point to documents for detail.
 - An agent comments on its **work item** with `add_event(..., author=<agent node key>)`. Comment at least every 20 minutes:

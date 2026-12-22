@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button'
 import { prop } from '@/lib/agents'
 import { orgChildren, spreadTopLevel, type OrgNode } from '@/lib/orgchart'
 import { useNow } from '@/lib/time'
-import type { WorkModel } from '@/lib/workstream'
+import { waitingOnYou, type WorkModel } from '@/lib/workstream'
+import { cn } from '@/lib/utils'
 import './orgchart.css'
 
 const MIN_ZOOM = 0.3
@@ -15,7 +16,7 @@ const MAX_ZOOM = 1.5
 const clamp = (zoom: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom))
 
 /** A top-down tree of who is doing what: orchestrator, work, then agents. */
-export function OrgChart({ model }: { model: WorkModel }) {
+export function OrgChart({ model, stopped }: { model: WorkModel; stopped?: boolean }) {
   const now = useNow()
   // Only what the user has toggled; everything else follows the default, so it stays right as statuses change.
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
@@ -26,6 +27,7 @@ export function OrgChart({ model }: { model: WorkModel }) {
   const { root } = model
   const branches = orgChildren(root)
   const spread = spreadTopLevel(branches)
+  const asked = new Map(waitingOnYou(model).map((a) => [a.node.key, a.kind]))
 
   const fit = () => {
     if (!viewport.current || !canvas.current) return
@@ -39,7 +41,7 @@ export function OrgChart({ model }: { model: WorkModel }) {
     const collapsed = toggled[node.key] ?? done
     return (
       <li key={node.key}>
-        <OrgBox entry={entry} done={done} collapsed={collapsed} now={now}
+        <OrgBox entry={entry} done={done} collapsed={collapsed} now={now} asked={asked.get(node.key)}
           onToggle={() => setToggled((t) => ({ ...t, [node.key]: !collapsed }))} />
         {!collapsed && children.length > 0 && <ul className="org-stack">{children.map(branch)}</ul>}
       </li>
@@ -58,9 +60,11 @@ export function OrgChart({ model }: { model: WorkModel }) {
         {/* w-max with auto margins: centred when it fits, scrolls from the left edge when it does not. */}
         <div ref={canvas} className="org-chart mx-auto w-max text-center" style={{ zoom }}>
           <NodeAnchor nodeKey={root.key}
-            className="inline-block w-64 rounded-md border-2 border-violet-500 bg-violet-50 px-3 py-2 text-xs shadow-sm hover:ring-2 hover:ring-ring dark:bg-violet-950/50">
+            className={cn('inline-block w-64 rounded-md border-2 px-3 py-2 text-xs shadow-sm hover:ring-2 hover:ring-ring',
+              stopped ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/50' : 'border-violet-500 bg-violet-50 dark:bg-violet-950/50')}>
             <div className="flex items-center justify-center gap-1 text-muted-foreground">Orchestrator<ContextMarker node={root} /></div>
             <div className="truncate text-sm font-semibold">{prop(root, 'orchestrator') ?? 'not recorded'}</div>
+            {stopped && <div className="font-medium text-amber-700 dark:text-amber-300">not running</div>}
             <div className="mt-1 flex items-center justify-center gap-2">
               <span className="truncate">{root.title}</span><StatusBadge status={root.status} />
             </div>

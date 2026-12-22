@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { listNodes, listVocab } from '../api/nodes'
 import { StatusBadge } from '@/components/NodeBits'
+import { OrchestratorNotice } from '@/components/orchestrator/OrchestratorNotice'
 import { Card, CardContent } from '@/components/ui/card'
 import { ProgressBar } from '@/components/workstream/ProgressBar'
 import { isQuiet, isRunning, POLL_IDLE_MS, POLL_RUNNING_MS, prop } from '@/lib/agents'
+import { heartbeat } from '@/lib/orchestrator'
 import { useRunningAgents } from '@/lib/useRunningAgents'
 import { useNow } from '@/lib/time'
 import { useWorkModel } from '@/lib/useWorkModel'
@@ -19,10 +21,11 @@ function RunCard({ node }: { node: NodeFull }) {
   const running = model?.agents.filter((a) => isRunning(a.node)) ?? []
   const quiet = running.filter((a) => isQuiet(a.node, now)).length
   const waiting = model ? waitingOnYou(model).length : 0
+  const beat = model && heartbeat(model, now)
 
   return (
-    <Link to={agenticHref(node.key)} className="block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
-      <Card className="h-full hover:bg-accent/50">
+    <Card className="flex h-full flex-col">
+      <Link to={agenticHref(node.key)} className="block flex-1 rounded-xl hover:bg-accent/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
         <CardContent className="space-y-3 pt-4">
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
@@ -44,8 +47,9 @@ function RunCard({ node }: { node: NodeFull }) {
             </div>
           )}
         </CardContent>
-      </Card>
-    </Link>
+      </Link>
+      {beat?.stopped && <div className="px-6 pb-4"><OrchestratorNotice nodeKey={node.key} state={beat} now={now} /></div>}
+    </Card>
   )
 }
 

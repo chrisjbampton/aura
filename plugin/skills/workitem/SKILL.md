@@ -13,7 +13,8 @@ One command for starting and resuming a work item:
   next steps. It is also how a fresh session takes over after `/aura:handover`.
 
 It never changes Jira (no transitions, no comments), never overwrites an existing folder or `overview.md`, and never
-changes an existing Aura node (use `/aura:update` for that).
+changes an existing Aura node (use `/aura:update` for that). **One exception:** on an agentic workstream whose
+orchestrator has stopped, running this skill takes the orchestration over (see *Agentic work*).
 
 Conventions (statuses, `properties`, docs folders): `${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`.
 Overview template: `${CLAUDE_PLUGIN_ROOT}/reference/overview-format.md`.
@@ -25,7 +26,9 @@ don't guess.
 
 ### 1. Look up Aura
 Call the Aura `get_node` tool with the key.
-- **Found:** this is existing work. Continue with *Existing work* below.
+- **Found:** if it is **agentic work** (the node, or any ancestor up its `parent` chain, is an `agentic-workstream`),
+  say so, use that `agentic-workstream` as the key from here on, and follow *Agentic work* below. Otherwise this is
+  existing work: continue with *Existing work* below.
 - **Not found:** this is new work. Continue with *New work* below.
 - **Aura tools unavailable:** say so in one line and carry on with the read-only steps that don't need Aura (Jira,
   docs). Don't try to create anything.
@@ -57,6 +60,19 @@ folder name), else the folder matching `<KEY>-*` under `docsFolder`. Under WSL, 
    - If the kind of work has a playbook (`${CLAUDE_PLUGIN_ROOT}/reference/playbooks/`: story, bug-fix, escalation, pr),
      name it as the suggested way to continue.
 
+## Agentic work
+
+3. **Report** from `get_tree` on the scope (`includeClosed=true`, `full=true`, `authoredEvent=true`):
+   - **Running agents**, marking as quiet any not heard from for over 20 minutes.
+   - **Waiting on you**: items `Waiting`/`Escalated` with their question, and open gates nothing blocks.
+   - **Answers not picked up**: items whose `answeredAt` is newer than the scope's `orchestratorSeenAt`.
+   - **Ready next**: Pending items with nothing open in `blocked-by`.
+   - **Heartbeat**: who `orchestrator` is and how long since `orchestratorSeenAt`.
+4. **Hand-off.** Heartbeat within 10 minutes: another session is orchestrating. Say which (`orchestrator`,
+   `orchestratorSession`) and **stop; do not take over**. Older or absent: **take over** (running this skill on the
+   scope is the request to resume it) and follow `${CLAUDE_PLUGIN_ROOT}/reference/playbooks/agentic-orchestrator.md`,
+   which starts by setting `orchestrator`, `orchestratorSession`, `repo` and `orchestratorSeenAt`.
+
 ## New work (creates the workstream, folder and overview)
 
 3. **Get the ticket.** If a Jira/Atlassian tool is available and the key is a Jira key, load the issue with all its
@@ -84,6 +100,7 @@ folder name), else the folder matching `<KEY>-*` under `docsFolder`. Under WSL, 
 
 ## Rules
 - Never transition or comment on the Jira ticket. Jira comments are visible to others.
-- Never overwrite an existing folder, `overview.md` or Aura node; for those, report and offer.
+- Never overwrite an existing folder, `overview.md` or Aura node; for those, report and offer. (Taking over a stopped
+  agentic workstream is the exception.)
 - Never put secrets or tokens in `overview.md`.
 - If a step fails (no folder access, Aura error), say which step and carry on with the rest.

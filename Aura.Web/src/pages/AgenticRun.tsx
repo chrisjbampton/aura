@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { OrchestratorNotice } from '@/components/orchestrator/OrchestratorNotice'
 import { OrgChart } from '@/components/orgchart/OrgChart'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -8,20 +9,25 @@ import { TaskList } from '@/components/workstream/TaskList'
 import { Upcoming } from '@/components/workstream/Upcoming'
 import { WaitingBanner } from '@/components/workstream/WaitingBanner'
 import { WorkHeader } from '@/components/workstream/WorkHeader'
+import { heartbeat } from '@/lib/orchestrator'
+import { useNow } from '@/lib/time'
 import { useWorkModel } from '@/lib/useWorkModel'
 import { waitingOnYou } from '@/lib/workstream'
 
 function Run({ nodeKey }: { nodeKey: string }) {
   const { model, truncated, error } = useWorkModel(nodeKey)
   const [view, setView] = useState('chart')
+  const now = useNow()
 
   if (error) return <p className="text-sm text-destructive">{error.message}</p>
   if (!model) return <p className="text-sm text-muted-foreground">Loading…</p>
+  const beat = heartbeat(model, now)
 
   return (
     <div className="space-y-4">
       <Link to="/agentic" className="text-sm text-muted-foreground hover:underline">← Agentic work</Link>
       <WorkHeader model={model} />
+      <OrchestratorNotice nodeKey={nodeKey} state={beat} now={now} />
       {truncated && <p className="text-sm text-destructive">Too many items to load them all: this view is incomplete.</p>}
       <WaitingBanner items={waitingOnYou(model)} />
 
@@ -33,7 +39,7 @@ function Run({ nodeKey }: { nodeKey: string }) {
               <TabsTrigger value="list">List</TabsTrigger>
             </TabsList>
             {/* Kept mounted so that switching tabs does not lose which branches are open. */}
-            <TabsContent value="chart" forceMount className="data-[state=inactive]:hidden"><OrgChart model={model} /></TabsContent>
+            <TabsContent value="chart" forceMount className="data-[state=inactive]:hidden"><OrgChart model={model} stopped={beat.stopped} /></TabsContent>
             <TabsContent value="list"><TaskList model={model} /></TabsContent>
           </Tabs>
         </CardContent>
