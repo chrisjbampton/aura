@@ -76,6 +76,10 @@ The web UI's **Agentic work** and **Agents** pages are drawn from these conventi
   `orchestratorSeenAt` (ISO 8601, refreshed every few minutes while it runs), `repo` (the full path of the folder the
   session runs in: a session only resumes from there) and optionally `process` (the project's process document). With
   nothing heard for 10 minutes on an open scope, the web UI says it is not running and offers to resume it.
+- **Usage:** with telemetry turned on (see Aura's README), tokens and estimated cost are counted against nodes by id.
+  A subagent's go to the `agent` node with its `agentId`, so record the id the Agent tool returns. The orchestrator's
+  own go to the node that records its session id: add it to `properties.sessionIds` (an array of every session that has
+  run the scope; never cleared, unlike `orchestratorSession`). `get_usage(key)` reports the totals for a node's subtree.
 - **Waiting on the person:** an agent that needs them sets its item `Waiting` with `properties.waitingOn` (the
   question), and `options` (strings) and `recommended` (one of them) where it can, then **finishes; it does not wait**.
   A task tagged `gate` is approved or sent back instead. The web UI records the reply as an `answer` event and

@@ -4,6 +4,7 @@ import { OrchestratorNotice } from '@/components/orchestrator/OrchestratorNotice
 import { OrgChart } from '@/components/orgchart/OrgChart'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { UsageCard } from '@/components/usage/UsageCard'
 import { ArtifactsCard } from '@/components/workstream/ArtifactsCard'
 import { TaskList } from '@/components/workstream/TaskList'
 import { Upcoming } from '@/components/workstream/Upcoming'
@@ -44,6 +45,8 @@ function Run({ nodeKey }: { nodeKey: string }) {
           </Tabs>
         </CardContent>
       </Card>
+
+      <UsageCard nodeKey={nodeKey} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Upcoming model={model} />

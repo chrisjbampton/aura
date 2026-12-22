@@ -212,6 +212,44 @@ check "docs files are not sniffed"   'nosniff'               "$(served data.bin)
 send PUT /api/settings "$(printf '{"workItemsRoot":"%s"}' "$previousDocs")" >/dev/null
 rm -rf "$docs"
 
+# Usage from telemetry: an OTLP logs export is stored, attributed by agent id and by session id, and rolled up.
+# Costs are binary fractions so that the sums print exactly.
+make "$(printf '{"type":"agentic-workstream","title":"usage run","key":"%s-U","properties":{"sessionIds":["sess-%s"]}}' "$run" "$run")"
+make "$(printf '{"type":"story","title":"usage story","key":"%s-US","parentKey":"%s-U"}' "$run" "$run")"
+make "$(printf '{"type":"agent","title":"dev","key":"%s-UA","status":"Done","parentKey":"%s-US","properties":{"agentId":"ag-%s","role":"developer","startedAt":"2026-01-01T10:00:00Z","endedAt":"2026-01-01T10:10:00Z"}}' "$run" "$run" "$run")"
+
+attr() { printf '{"key":"%s","value":{"%s":%s}}' "$1" "$2" "$3"; }
+record() { # record <event> <request-id> <session> <agent-id or ''> <cost> <input> <output> <cache-read> <cache-creation> <ms>
+    local a
+    a="$(attr event.name stringValue "\"$1\""),$(attr session.id stringValue "\"$3\""),$(attr request_id stringValue "\"$2\"")"
+    a="$a,$(attr model stringValue '"model-x"'),$(attr cost_usd doubleValue "$5"),$(attr input_tokens intValue "\"$6\""),$(attr output_tokens intValue "$7")"
+    a="$a,$(attr cache_read_tokens intValue "\"$8\""),$(attr cache_creation_tokens stringValue "\"$9\""),$(attr duration_ms intValue "\"${10}\"")"
+    [[ -n "$4" ]] && a="$a,$(attr agent_id stringValue "\"$4\"")"
+    printf '{"timeUnixNano":"1767261600000000000","body":{"stringValue":"claude_code.%s"},"attributes":[%s]}' "$1" "$a"
+}
+records="$(record api_request "$run-1" "sess-$run" "" 0.5 10 20 30 40 1000)"
+records="$records,$(record api_request "$run-2" "sess-$run" "ag-$run" 0.25 1 2 3 4 500)"
+records="$records,$(record api_request "$run-3" "sess-$run" "helper-$run" 0.125 1 1 1 1 100)"
+records="$records,$(record api_request "$run-4" "other-$run" "" 0.0625 1 1 1 1 100)"
+records="$records,$(record tool_result "$run-5" "sess-$run" "" 8 9 9 9 9 9)"
+records="$records,42,$(printf '{"attributes":[%s]}' "$(attr event.name stringValue '"api_request"')")"
+logs=$(printf '{"resourceLogs":[{"resource":{},"scopeLogs":[{"scope":{"name":"com.anthropic.claude_code.events"},"logRecords":[%s]}]}]}' "$records")
+
+check "logs accepted"             '{}'                    "$(send POST /v1/logs "$logs")"
+check "logs resent"               '{}'                    "$(send POST /v1/logs "$logs")"
+check "logs refuse protobuf"      '415'                   "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$base/v1/logs" -H 'Content-Type: application/x-protobuf' -d x)"
+check "logs refuse bad json"      '400'                   "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$base/v1/logs" "${J[@]}" -d '{oops')"
+usage=$(get "/api/nodes/$run-U/usage")
+check "usage totals, resend ignored" '"totals":{"requests":3,"costUsd":0.875,"inputTokens":12,"outputTokens":23,"cacheReadTokens":34,"cacheCreationTokens":45,"apiDurationMs":1600}' "$usage"
+check "usage orchestrator by session" '"orchestrator":{"requests":1,"costUsd":0.5,' "$usage"
+check "usage unrecorded subagent" '"unrecordedAgents":{"requests":1,"costUsd":0.125,' "$usage"
+check "usage agent by agent id"   '"role":"developer","status":"Done","models":["model-x"],"wallClockMs":600000,"usage":{"requests":1,"costUsd":0.25,' "$usage"
+check "usage by role and model"   '{"role":"orchestrator","model":"model-x","usage":{"requests":1,"costUsd":0.5,' "$usage"
+check "usage by child"            "\"key\":\"$run-US\",\"type\":\"story\",\"title\":\"usage story\",\"agentWallClockMs\":600000,\"usage\":{\"requests\":1,\"costUsd\":0.25," "$usage"
+check "usage unattributed"        '"unattributed":{"requests":' "$usage"
+check "usage of a subtree"        '"totals":{"requests":1,"costUsd":0.25,' "$(get "/api/nodes/$run-US/usage")"
+for k in UA US U; do send DELETE "/api/nodes/$run-$k" >/dev/null; done
+
 ref=$(get "/api/nodes?type=doc&q=$run&includeClosed=true" | sed -n 's/.*"key":"\([^"]*\)".*/\1/p')
 send DELETE /api/nodes/$ref >/dev/null; send DELETE /api/nodes/$run-A >/dev/null
 send DELETE /api/nodes/$run-C >/dev/null; send DELETE /api/nodes/$run-P >/dev/null

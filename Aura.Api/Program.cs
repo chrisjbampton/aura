@@ -93,6 +93,7 @@ try
     app.MapTransferEndpoints();
     app.MapFileEndpoints();
     app.MapPreviewEndpoints();
+    app.MapTelemetryEndpoints();
     app.MapFallbackToFile("index.html");
     await app.RunAsync();
 }

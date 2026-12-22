@@ -29,6 +29,33 @@ an MCP server and a Claude Code plugin so Claude can read and update the same da
 
 From source: `dotnet run --project Aura.Api` (port 5100). The database is created on first start.
 
+## Usage and cost
+
+Claude Code can send Aura what each model request used, and Aura rolls it up per agent, role, work item and run (the
+**Usage** card on a run's page, `GET /api/nodes/{key}/usage`, and the `get_usage` MCP tool). It is off until you turn it
+on, for example in a project's `.claude/settings.json` (or your user settings, for every project):
+
+```json
+{
+  "env": {
+    "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
+    "OTEL_LOGS_EXPORTER": "otlp",
+    "OTEL_EXPORTER_OTLP_PROTOCOL": "http/json",
+    "OTEL_EXPORTER_OTLP_ENDPOINT": "http://localhost:5100"
+  }
+}
+```
+
+Start a new session afterwards. Aura receives the logs at `/v1/logs`, keeps only the `claude_code.api_request` events
+(model, tokens, estimated cost, duration, session and agent ids, and the event's attributes, which include the account's
+identifiers such as email) and drops everything else. It accepts `http/json` only. Costs are Claude Code's own
+client-side estimates, not billed amounts. Telling subagents apart needs Claude Code 2.1.310 or later.
+
+A request is counted against a node by id: an `agent` node's `agentId`, or the session ids a node records
+(`sessionId`, `sessionIds` or `orchestratorSession`). See
+[the conventions](plugin/reference/conventions.md). Requests that no node claims are reported as unattributed. Usage is
+stored only in the database: it is not part of an export.
+
 ## Using the `/aura:` skills in Claude Code
 
 A work item is identified by its key: a Jira key such as `PLAT-250`, or `HUB-<slug>` for work without a ticket.

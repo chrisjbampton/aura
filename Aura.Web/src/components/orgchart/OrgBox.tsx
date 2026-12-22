@@ -2,6 +2,7 @@ import { Bot, ChevronDown, ChevronRight, Lock } from 'lucide-react'
 import { NodeAnchor } from '@/components/NodeAnchor'
 import { StatusBadge, TypeBadge, statusRowColor } from '@/components/NodeBits'
 import { ContextMarker } from '@/components/orgchart/ContextMarker'
+import { AgentUsage } from '@/components/usage/AgentUsage'
 import { isQuiet, prop, QUIET_LABEL, runTime } from '@/lib/agents'
 import type { OrgNode } from '@/lib/orgchart'
 import { fmtDuration } from '@/lib/time'
@@ -29,6 +30,7 @@ function AgentBox({ entry, done, now }: { entry: OrgNode; done: boolean; now: nu
       <div className="truncate text-muted-foreground">
         {[prop(node, 'model'), ran === undefined ? undefined : fmtDuration(ran), node.status].filter(Boolean).join(' · ')}
       </div>
+      <AgentUsage agentKey={node.key} />
       {quiet && <div className="font-medium text-amber-800 dark:text-amber-300">{QUIET_LABEL}</div>}
     </NodeAnchor>
   )

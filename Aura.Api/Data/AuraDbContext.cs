@@ -11,6 +11,7 @@ public class AuraDbContext : DbContext
     public DbSet<NodeEvent> Events => Set<NodeEvent>();
     public DbSet<VocabEntry> Vocabulary => Set<VocabEntry>();
     public DbSet<Setting> Settings => Set<Setting>();
+    public DbSet<ApiRequest> ApiRequests => Set<ApiRequest>();
 
     public AuraDbContext(DbContextOptions<AuraDbContext> options) : base(options) { }
 
@@ -97,6 +98,20 @@ public class AuraDbContext : DbContext
             e.HasKey(x => x.Key);
             e.Property(x => x.Key).HasMaxLength(100);
             e.Property(x => x.Value).HasMaxLength(2000);
+        });
+
+        modelBuilder.Entity<ApiRequest>(e =>
+        {
+            e.ToTable("ApiRequests");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.SessionId).IsRequired().HasMaxLength(100);
+            e.Property(x => x.AgentId).HasMaxLength(100);
+            e.Property(x => x.ParentAgentId).HasMaxLength(100);
+            e.Property(x => x.Model).HasMaxLength(100);
+            e.Property(x => x.DedupKey).HasMaxLength(300);
+            e.HasIndex(x => x.DedupKey).IsUnique();
+            e.HasIndex(x => x.AgentId);
+            e.HasIndex(x => x.SessionId);
         });
 
         modelBuilder.Entity<VocabEntry>(e =>
