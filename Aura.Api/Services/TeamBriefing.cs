@@ -2,6 +2,7 @@
 // agent of one role on one step: the instruction files to read, the step's brief and the project's facts. Aura never
 // reads project folders; the orchestrator copies the resolved profile onto the scope, and this only reads that copy.
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 
 namespace Aura.Api.Services;
@@ -26,6 +27,9 @@ public sealed record TeamBriefing(
     public const string RoleProperty = "role";
 
     public static readonly TeamBriefing None = new(null, null, null, [], null, null, []);
+
+    /// <summary>Facts are read by agents, not put in a page: keep quotes, ampersands and angle brackets as they are.</summary>
+    static readonly JsonSerializerOptions Readable = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>Project facts worth handing every agent, in the order they are listed.</summary>
     static readonly string[] ProjectFacts =
@@ -116,7 +120,7 @@ public sealed record TeamBriefing(
         {
             if (!profile.TryGetProperty(name, out var v) || v.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined) continue;
             text.Append("- ").Append(name).Append(": ")
-                .Append(v.ValueKind == JsonValueKind.String ? v.GetString() : v.GetRawText()).Append('\n');
+                .Append(v.ValueKind == JsonValueKind.String ? v.GetString() : JsonSerializer.Serialize(v, Readable)).Append('\n');
         }
         var commit = Str(profile, "commit");
         if (commit != null) text.Append("- profile read at commit: ").Append(commit).Append('\n');
