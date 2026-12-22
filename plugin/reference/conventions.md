@@ -72,7 +72,8 @@ The web UI's **Agents** page and a workstream's **work view** are drawn from the
 - Work is `workstream` → `epic` → `story` / `task` / `art` through `parent` (`art` is one asset to generate, under the
   work item that needs it); dependencies are `blocked-by`. Tag a task `gate` when
   it needs a person's approval or a test run before what follows.
-- Work an agent suggests outside its own task is created with status `Proposed` (give `author`), and waits for triage.
+- Work an agent suggests outside its own task is created with status `Proposed` and waits for triage. Set
+  `properties.proposedBy` to the proposing agent's node key (and give `author`).
 - Each running AI agent is a node of type `agent` whose **parent is the work item it is working on** (a helper's parent is
   the agent that started it). Properties, all optional strings: `role`, `model`, `agentId`, `worktree`, `branch`,
   `startedAt`, `endedAt`, `result`. Status `InProgress` while running, then `Done` or `Failed`.

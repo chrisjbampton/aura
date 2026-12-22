@@ -33,7 +33,7 @@ export async function listRunningAgents(): Promise<NodeList<NodeFull>> {
 
 /** Everything under a node, closed items included, in one request. */
 export async function getWorkTree(key: string): Promise<NodeTree> {
-  const params = { depth: 10, includeClosed: true, full: true, edges: true, lastEvent: true, limit: 5000 }
+  const params = { depth: 10, includeClosed: true, full: true, edges: true, lastEvent: true, authoredEvent: true, limit: 5000 }
   const { data } = await apiClient.get<NodeTree>(`/api/nodes/${enc(key)}/tree`, { params }).catch(fail)
   return data
 }

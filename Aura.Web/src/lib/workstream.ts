@@ -19,7 +19,10 @@ export interface AgentEntry {
 export interface WorkItem {
   node: TreeNode
   depth: number
+  /** Open blockers of this item and of everything above it. */
   blockers: EdgePeer[]
+  /** Has no work items under it, so it is something that can actually be picked up. */
+  actionable: boolean
 }
 
 export interface WorkModel {
@@ -30,6 +33,10 @@ export interface WorkModel {
   closed: (status?: string) => boolean
 }
 
+// Work can sit below an agent node (a helper's finding), so look through those.
+const hasWorkUnder = (node: TreeNode): boolean =>
+  (node.children ?? []).some((c) => isWorkItem(c) || (isAgent(c) && hasWorkUnder(c)))
+
 export function buildModel(tree: NodeTree, closedStatuses: string[]): WorkModel {
   const closedSet = new Set(closedStatuses.map((s) => s.toLowerCase()))
   const closed = (status?: string) => closedSet.has((status ?? '').toLowerCase())
@@ -37,19 +44,22 @@ export function buildModel(tree: NodeTree, closedStatuses: string[]): WorkModel 
   const items: WorkItem[] = []
   const agents: AgentEntry[] = []
 
-  const walk = (node: TreeNode, item: TreeNode, depth: number) => {
+  const openBlockers = (node: TreeNode) => node.edges.out.filter((e) => e.type === 'blocked-by' && !closed(e.status))
+
+  const walk = (node: TreeNode, item: TreeNode, depth: number, inherited: EdgePeer[]) => {
     for (const child of node.children ?? []) {
       if (isAgent(child)) {
         agents.push({ node: child, item, parentKey: isAgent(node) ? node.key : undefined })
-        walk(child, item, depth)
+        walk(child, item, depth, inherited)
       } else if (isWorkItem(child)) {
-        const blockers = child.edges.out.filter((e) => e.type === 'blocked-by' && !closed(e.status))
-        items.push({ node: child, depth, blockers })
-        walk(child, child, depth + 1)
+        const blockers = [...new Map([...inherited, ...openBlockers(child)].map((b) => [b.key, b])).values()]
+          .filter((b) => b.key !== child.key)
+        items.push({ node: child, depth, blockers, actionable: !hasWorkUnder(child) })
+        walk(child, child, depth + 1, blockers)
       }
     }
   }
-  walk(root, root, 0)
+  walk(root, root, 0, openBlockers(root))
   return { root, items, agents, closed }
 }
 
@@ -88,18 +98,18 @@ export function waitingOnYou(model: WorkModel): Attention[] {
 }
 
 export function readyNext(model: WorkModel): WorkItem[] {
-  return model.items.filter((i) => statusIs(i.node, 'pending') && i.blockers.length === 0)
+  return model.items.filter((i) => i.actionable && statusIs(i.node, 'pending') && i.blockers.length === 0)
 }
 
 export function blockedItems(model: WorkModel): WorkItem[] {
   return model.items.filter((i) =>
-    !model.closed(i.node.status) && !isProposed(i.node) && (i.blockers.length > 0 || statusIs(i.node, 'blocked')))
+    i.actionable && !model.closed(i.node.status) && !isProposed(i.node) && (i.blockers.length > 0 || statusIs(i.node, 'blocked')))
 }
 
 export interface Proposal {
   node: TreeNode
   parent?: EdgePeer
-  /** Who put it there: aura keeps no creation event, so this is whoever linked it to its parent. */
+  /** The node's proposedBy, else whoever linked it to its parent (aura keeps no creation event). */
   proposedBy?: string
 }
 
@@ -107,7 +117,7 @@ export interface Proposal {
 export function proposedItems(model: WorkModel): Proposal[] {
   return model.items.filter((i) => isProposed(i.node)).map(({ node }) => {
     const parent = node.edges.out.find((e) => e.type === 'parent')
-    return { node, parent, proposedBy: parent?.createdBy }
+    return { node, parent, proposedBy: prop(node, 'proposedBy') ?? parent?.createdBy }
   })
 }
 

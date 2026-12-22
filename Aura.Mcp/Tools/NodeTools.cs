@@ -174,9 +174,10 @@ public static class NodeTools
         [Description("Include body, properties, tags and timestamps.")] bool? full = null,
         [Description("Include each node's relations in both directions, as get_node returns them.")] bool? edges = null,
         [Description("Include each node's most recent event.")] bool? lastEvent = null,
+        [Description("Include the latest event each node authored (author = its key) on itself or the work it is under.")] bool? authoredEvent = null,
         [Description("Max nodes (default 500, max 5000).")] int? limit = null)
         => Get(http, $"/api/nodes/{Uri.EscapeDataString(key)}/tree" + Query(("depth", depth?.ToString()), ("relation", relation), ("includeClosed", Flag(includeClosed)),
-            ("full", Flag(full)), ("edges", Flag(edges)), ("lastEvent", Flag(lastEvent)), ("limit", limit?.ToString())));
+            ("full", Flag(full)), ("edges", Flag(edges)), ("lastEvent", Flag(lastEvent)), ("authoredEvent", Flag(authoredEvent)), ("limit", limit?.ToString())));
 
     [McpServerTool(Name = "get_counts"), Description("Counts of nodes by type and status, plus which statuses count as closed. Also shows the types and statuses actually in use.")]
     public static Task<JsonElement> GetCounts(HttpClient http) => Get(http, "/api/nodes/counts");

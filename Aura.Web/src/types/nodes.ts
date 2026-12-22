@@ -62,6 +62,8 @@ export interface TreeNode {
   updatedAt: string
   edges: Edges
   lastEvent?: EventSummary
+  /** The latest event this node wrote on itself or the work it is under. */
+  authoredEvent?: EventSummary
   children?: TreeNode[]
 }
 

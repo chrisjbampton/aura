@@ -4,7 +4,7 @@ import { listRunningAgents } from '../api/nodes'
 import { NodeLink, TypeBadge } from '@/components/NodeBits'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { AGENT_TYPE, isQuiet, POLL_IDLE_MS, POLL_RUNNING_MS, prop, runTime } from '@/lib/agents'
+import { AGENT_TYPE, isQuiet, POLL_IDLE_MS, POLL_RUNNING_MS, prop, QUIET_LABEL, runTime } from '@/lib/agents'
 import { fmtDuration, useNow } from '@/lib/time'
 import { cn, nodeHref } from '@/lib/utils'
 import { hasWorkView, workHref } from '@/lib/work'
@@ -28,7 +28,7 @@ function AgentRow({ agent, now }: { agent: NodeFull; now: number }) {
   // A helper's parent is another agent, so its work item is the first ancestor that is not one.
   const item = agent.ancestors?.find((a) => a.type !== AGENT_TYPE)
   const comment = agent.authoredEvent
-  const quiet = isQuiet(agent, comment?.at, now)
+  const quiet = isQuiet(agent, now)
   return (
     <TableRow className={cn(quiet && 'bg-amber-100 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-950/50')}>
       <TableCell className="align-top">
@@ -45,7 +45,7 @@ function AgentRow({ agent, now }: { agent: NodeFull; now: number }) {
               <div className="text-xs text-muted-foreground">{fmtDuration(now - Date.parse(comment.at))} ago</div>
             </>
           : <span className="text-muted-foreground">No comment yet</span>}
-        {quiet && <div className="text-xs font-medium text-amber-800 dark:text-amber-300">Quiet for over 20 minutes</div>}
+        {quiet && <div className="text-xs font-medium text-amber-800 dark:text-amber-300">{QUIET_LABEL}</div>}
       </TableCell>
     </TableRow>
   )

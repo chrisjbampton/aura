@@ -8,7 +8,7 @@ namespace Aura.Api.Endpoints;
 public static class NodeTreeEndpoint
 {
     public static async Task<IResult> GetTree(AuraDbContext db, string keyOrId, int depth = 3, string relation = ParentType,
-        bool includeClosed = false, bool full = false, bool edges = false, bool lastEvent = false, int limit = 500)
+        bool includeClosed = false, bool full = false, bool edges = false, bool lastEvent = false, bool authoredEvent = false, int limit = 500)
     {
         var root = await FindAsync(db, keyOrId);
         if (root == null) return Results.NotFound(new { error = $"Node '{keyOrId}' not found" });
@@ -43,6 +43,8 @@ public static class NodeTreeEndpoint
         var nodeEdges = edges ? await NodeGraphQueries.EdgesAsync(db, detailed) : [];
         var events = lastEvent ? await NodeGraphQueries.LatestEventsAsync(db, detailed) : [];
 
+        var context = await NodeListContext.LoadAsync(db, [.. nodes.Values], ancestors: false, authoredEvent);
+
         List<object> Children(int id) => (childrenOf.GetValueOrDefault(id) ?? [])
             .Where(k => nodes.TryGetValue(k, out var kn) && (kn.Status == null || !closed.Contains(kn.Status)))
             .Select(Build).ToList();
@@ -61,6 +63,7 @@ public static class NodeTreeEndpoint
                 updatedAt = full ? n.UpdatedAt : (DateTime?)null,
                 edges = nodeEdges.GetValueOrDefault(id),
                 lastEvent = events.GetValueOrDefault(id),
+                authoredEvent = context.GetValueOrDefault(id)?.AuthoredEvent,
                 children = kids.Count > 0 ? kids : null
             };
         }

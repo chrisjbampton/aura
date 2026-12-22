@@ -56,6 +56,7 @@ check "add artifact"      '"linked":true'                "$(send POST /api/nodes
 tree=$(get "/api/nodes/$run-P/tree?includeClosed=true&full=true&edges=true&lastEvent=true")
 check "tree edges carry artifact kind" '"kind":"design-note"' "$tree"
 check "tree has last event" '"lastEvent":{'              "$tree"
+check "tree has authored event" '"authoredEvent":{'      "$(get "/api/nodes/$run-P/tree?includeClosed=true&authoredEvent=true")"
 check "tree default is unchanged" '"children":[{"id"'    "$(get "/api/nodes/$run-P/tree?includeClosed=true")"
 [[ "$(get "/api/nodes/$run-P/tree?includeClosed=true")" == *'"edges"'* ]] && { echo "FAIL tree default has no edges"; fail=1; }
 agents=$(get "/api/nodes?type=agent&status=InProgress&ancestors=true&authoredEvent=true")

@@ -27,7 +27,12 @@ export function runTime(node: WithProperties & { createdAt: string; status?: str
   return Number.isNaN(ended) ? undefined : ended - startedAt(node)
 }
 
-/** True when nothing has been heard for too long: since the last comment, or since the start if there is none. */
-export function isQuiet(node: WithProperties & { createdAt: string }, lastCommentAt: string | undefined, now: number): boolean {
-  return now - (lastCommentAt ? Date.parse(lastCommentAt) : startedAt(node)) > STALE_AFTER_MS
+export const QUIET_LABEL = 'Quiet for over 20 minutes'
+
+/** A running agent not heard from for too long: since its last comment, or since its start if there is none. */
+export function isQuiet(
+  node: WithProperties & { createdAt: string; status?: string; authoredEvent?: { at: string } }, now: number,
+): boolean {
+  const heard = node.authoredEvent ? Date.parse(node.authoredEvent.at) : startedAt(node)
+  return isRunning(node) && now - heard > STALE_AFTER_MS
 }
