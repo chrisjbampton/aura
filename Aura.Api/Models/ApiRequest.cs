@@ -29,6 +29,6 @@ public class ApiRequest
     /// <summary>What identifies the request, so that an exporter's retry is not counted twice.</summary>
     public string? DedupKey { get; set; }
 
-    /// <summary>Every attribute as received, as a JSON object, for audit.</summary>
+    /// <summary>The attributes kept for audit, as a JSON object. Nothing that identifies the user or account.</summary>
     public string? Attributes { get; set; }
 }

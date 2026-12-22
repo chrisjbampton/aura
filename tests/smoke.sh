@@ -225,6 +225,8 @@ record() { # record <event> <request-id> <session> <agent-id or ''> <cost> <inpu
     a="$a,$(attr model stringValue '"model-x"'),$(attr cost_usd doubleValue "$5"),$(attr input_tokens intValue "\"$6\""),$(attr output_tokens intValue "$7")"
     a="$a,$(attr cache_read_tokens intValue "\"$8\""),$(attr cache_creation_tokens stringValue "\"$9\""),$(attr duration_ms intValue "\"${10}\"")"
     [[ -n "$4" ]] && a="$a,$(attr agent_id stringValue "\"$4\"")"
+    local id
+    for id in user.email user.id user.account_uuid organization.id; do a="$a,$(attr "$id" stringValue "\"pii-$run\"")"; done
     printf '{"timeUnixNano":"1767261600000000000","body":{"stringValue":"claude_code.%s"},"attributes":[%s]}' "$1" "$a"
 }
 records="$(record api_request "$run-1" "sess-$run" "" 0.5 10 20 30 40 1000)"
@@ -247,6 +249,14 @@ check "usage agent by agent id"   '"role":"developer","status":"Done","models":[
 check "usage by role and model"   '{"role":"orchestrator","model":"model-x","usage":{"requests":1,"costUsd":0.5,' "$usage"
 check "usage by child"            "\"key\":\"$run-US\",\"type\":\"story\",\"title\":\"usage story\",\"agentWallClockMs\":600000,\"usage\":{\"requests\":1,\"costUsd\":0.25," "$usage"
 check "usage unattributed"        '"unattributed":{"requests":' "$usage"
+# No API returns the raw attributes, so look in the database files. The request id shows the search can find things.
+db=$(get /api/settings | sed -n 's/.*"databasePath":"\([^"]*\)".*/\1/p' | sed 's|\\\\|/|g')
+if [[ -f "$db" ]]; then
+    check "attributes are stored"      'yes' "$(grep -aq "\"request_id\":\"$run-1\"" "$db" "$db-wal" 2>/dev/null && echo yes)"
+    check "identifiers are not stored" 'absent' "$(grep -aq "pii-$run" "$db" "$db-wal" 2>/dev/null || echo absent)"
+else
+    echo "skip identifiers are not stored (the database is not on this machine)"
+fi
 check "usage of a subtree"        '"totals":{"requests":1,"costUsd":0.25,' "$(get "/api/nodes/$run-US/usage")"
 for k in UA US U; do send DELETE "/api/nodes/$run-$k" >/dev/null; done
 

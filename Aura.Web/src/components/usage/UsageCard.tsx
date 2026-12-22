@@ -35,7 +35,7 @@ export function UsageCard({ nodeKey }: { nodeKey: string }) {
               <Figure label="Time in API" value={fmtDuration(data.totals.apiDurationMs)} />
               <Figure label="Agent time" value={fmtDuration(data.wallClock.agentMs)} />
               {data.wallClock.elapsedMs !== undefined && <Figure label="Elapsed" value={fmtDuration(data.wallClock.elapsedMs)} />}
-              <Figure label="Orchestrator’s share" value={fmtCost(data.orchestrator.costUsd)} />
+              <Figure label="Orchestrator session (whole session)" value={fmtCost(data.orchestrator.costUsd)} />
             </div>
             <UsageTable heading="Role · model" rows={data.byRoleModel.map((r) => ({
               id: `${r.role}/${r.model}`, label: `${r.role ?? 'no role'} · ${r.model ?? 'unknown model'}`, usage: r.usage,

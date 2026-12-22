@@ -15,6 +15,19 @@ public static class OtlpLogParser
     const int MaxAttributesJson = 16_000;
 
     /// <summary>
+    /// The only attributes kept for audit. An allowlist, so that who made the request (user.*, organization.id, and
+    /// whatever identifier an exporter adds next) is never stored.
+    /// </summary>
+    static readonly HashSet<string> Kept = new(StringComparer.Ordinal)
+    {
+        "event.name", "event.timestamp", "event.sequence", "session.id", "prompt.id", "request_id", "client_request_id",
+        "agent_id", "parent_agent_id", "agent.name", "skill.name", "query_source", "request_status",
+        "model", "canonical_model", "effort", "speed", "cost_usd", "cost_usd_micros", "duration_ms", "ttft_ms",
+        "input_tokens", "output_tokens", "cache_read_tokens", "cache_creation_tokens", "cache_creation_5m_tokens",
+        "cache_creation_1h_tokens", "terminal.type", "app.version"
+    };
+
+    /// <summary>
     /// resourceLogs → scopeLogs → logRecords. Anything that is not an api_request is ignored; one bad record is
     /// counted and skipped, never failing the rest. Missing or oddly shaped levels are simply empty.
     /// </summary>
@@ -95,7 +108,7 @@ public static class OtlpLogParser
         var session = Id(a, "session.id") ?? "";
         var request = Id(a, "request_id") ?? Id(a, "client_request_id");
         var sequence = Count(a, "event.sequence");
-        var json = JsonSerializer.Serialize(a);
+        var json = JsonSerializer.Serialize(a.Where(x => Kept.Contains(x.Key)).ToDictionary());
 
         return new ApiRequest
         {

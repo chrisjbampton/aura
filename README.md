@@ -47,14 +47,14 @@ on, for example in a project's `.claude/settings.json` (or your user settings, f
 ```
 
 Start a new session afterwards. Aura receives the logs at `/v1/logs`, keeps only the `claude_code.api_request` events
-(model, tokens, estimated cost, duration, session and agent ids, and the event's attributes, which include the account's
-identifiers such as email) and drops everything else. It accepts `http/json` only. Costs are Claude Code's own
+(model, tokens, estimated cost, duration, session and agent ids, and a fixed list of the event's other technical
+attributes) and drops everything else. Nothing that identifies the user or account, such as email, is stored. It accepts `http/json` only. Costs are Claude Code's own
 client-side estimates, not billed amounts. Telling subagents apart needs Claude Code 2.1.310 or later.
 
 A request is counted against a node by id: an `agent` node's `agentId`, or the session ids a node records
 (`sessionId`, `sessionIds` or `orchestratorSession`). See
 [the conventions](plugin/reference/conventions.md). Requests that no node claims are reported as unattributed. Usage is
-stored only in the database: it is not part of an export.
+local telemetry, not tracked work: export and import deliberately leave it out.
 
 ## Using the `/aura:` skills in Claude Code
 

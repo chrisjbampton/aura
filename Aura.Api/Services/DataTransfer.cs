@@ -11,7 +11,10 @@ public record EdgeDto(int Id, int FromId, int ToId, string Type, int Rank, strin
 public record EventDto(int Id, int NodeId, string Kind, string Text, string? Author, DateTime At);
 public record VocabDto(int Id, string Kind, string Value, string? AppliesTo, string? Description, bool Closed, int Sort);
 
-/// <summary>The whole database as one JSON document. Machine-specific settings (folders) are deliberately not included.</summary>
+/// <summary>
+/// The tracked work as one JSON document. Deliberately not included: machine-specific settings (folders), and
+/// ApiRequests, which is this machine's usage telemetry rather than tracked work.
+/// </summary>
 public class ExportFile
 {
     public int FormatVersion { get; set; }
