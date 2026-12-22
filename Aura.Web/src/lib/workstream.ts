@@ -85,6 +85,9 @@ const statusIs = (node: TreeNode, ...names: string[]) => names.includes((node.st
 export interface Attention {
   node: TreeNode
   kind: AnswerKind
+  /** What is asked of the person, when the item says. */
+  question?: string
+  /** A short label for the line: the question, else what sort of wait it is. */
   reason: string
 }
 
@@ -92,7 +95,8 @@ export interface Attention {
 export function waitingOnYou(model: WorkModel): Attention[] {
   return model.items.flatMap(({ node, blockers }) => {
     const kind = answerKind(node, { closed: model.closed(node.status), blocked: blockers.length > 0 })
-    return kind ? [{ node, kind, reason: question(node) ?? (kind === 'gate' ? 'Gate' : node.status!) }] : []
+    const asked = question(node)
+    return kind ? [{ node, kind, question: asked, reason: asked ?? (kind === 'gate' ? 'Gate' : node.status!) }] : []
   })
 }
 

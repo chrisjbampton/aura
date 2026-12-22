@@ -80,7 +80,8 @@ export function Hierarchy() {
       includeClosed: allClosed, includeSnoozed: true, limit: 1000,
       closedSince: closedDay && !allClosed ? since() : undefined,
       updatedSince: recentOnly ? since() : undefined,
-      keepAncestors: recentOnly || undefined,
+      // Open work under a closed parent is shown in place, under that parent, rather than at the top level.
+      keepAncestors: true,
     }),
     refetchInterval: 60_000,
   })
@@ -99,7 +100,8 @@ export function Hierarchy() {
     const nodes = new Map(visible.map((n) => [n.key, { node: n, children: [] as Tree[], linked: [] as Linked[] }]))
     const roots: Tree[] = []
     for (const t of nodes.values()) {
-      // A node whose parent is filtered out (e.g. closed) is shown at the top level rather than vanishing.
+      // Ancestors are always listed, so this only happens past the list limit: the node is shown at the top level
+      // rather than vanishing.
       const parent = t.node.parent ? nodes.get(t.node.parent) : undefined
       if (parent) parent.children.push(t); else roots.push(t)
     }
@@ -157,10 +159,11 @@ export function Hierarchy() {
     else move.mutate({ key: dragged.node.key, parentKey: target.node.parent ?? null, beforeKey: target.node.key })
   }
 
-  /** How a row stands out under the 1d options. */
+  /** How a row stands out: an ancestor that is only there to place what is under it, and the 1d options. */
   const recencyStyle = (n: NodeSummary) => cn(
     closedDay && !showClosed && !showRecentClosed && isClosed(n.status) && 'opacity-50',
-    recentOnly && (n.ancestorOnly ? 'text-muted-foreground italic' : 'shadow-[inset_3px_0_0_0_#0ea5e9]'),
+    n.ancestorOnly && 'text-muted-foreground italic',
+    recentOnly && !n.ancestorOnly && 'shadow-[inset_3px_0_0_0_#0ea5e9]',
   )
 
   // Rows render depth-first in visual order, so a running counter gives each visible row its stripe.
@@ -217,7 +220,8 @@ export function Hierarchy() {
             recencyStyle(t.node),
             dragKey === t.node.key && 'opacity-40',
           )}
-          style={{ paddingLeft: 8 + depth * 20 }}
+          // Top-level rows are half as large again, badges and all, so the roots stand out as headings.
+          style={{ paddingLeft: 8 + depth * 20, zoom: depth === 0 ? 1.5 : undefined }}
         >
           <button className="w-4 text-muted-foreground" onClick={() => toggle(t.node.key)} disabled={childCount === 0}>
             {childCount > 0 && (open ? <ChevronDown size={14} /> : <ChevronRight size={14} />)}

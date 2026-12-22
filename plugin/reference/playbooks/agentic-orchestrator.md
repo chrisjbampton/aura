@@ -40,11 +40,18 @@ Aura agent node: <KEY>
 ```
 
 A brief also tells the agent to read `get_context(<item>)` at
-the start and at each milestone, to comment as itself, and never to write `context`.
+the start and at each milestone, to comment as itself, and never to write `context`. When the agent is to produce
+something for the person (a review page, design note, report), the brief names the call that registers it on the item:
+`add_link(<item>, "doc", <title>, url=<http(s) address or full file path>, kind=<review-page|design-note|report|…>)`.
+Not `create_node` plus `link_nodes`: the location must be in `url`, and the person sees the artifact beside the question
+only when it is linked from the item they answer.
 
 **Needing the person:** tag the item `user` and set it `Waiting` with `properties.waitingOn` (the question), and
 `options` and `recommended` where you can. Without the `user` tag they are never shown it. Carry on with everything that
-does not depend on it. A gate that agents decide is tagged `gate` only; you close it yourself when it passes.
+does not depend on it. **An approval comes with a page to review:** before an item is set `Waiting` for the person to
+approve work (a design, an architecture, options), it has a `review-page` artifact linked from it. If the project's
+process names a report tool, the brief says to use it. If the agent handed over without one, send it back to build it
+rather than asking the person to read raw notes. A gate that agents decide is tagged `gate` only; you close it yourself when it passes.
 
 ## 5. While waiting, watch
 When only the person can unblock you, run this in the background rather than idling or ending; it keeps the heartbeat

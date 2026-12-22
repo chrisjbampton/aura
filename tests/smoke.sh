@@ -54,6 +54,24 @@ body_l=$(printf '{"type":"doc","title":"%s note","url":"http://example.invalid/%
 check "create agent"      "\"key\":\"$run-A\""           "$(send POST /api/nodes "$body_a")"
 send POST /api/nodes/$run-C/events "$body_e" >/dev/null
 check "add artifact"      '"linked":true'                "$(send POST /api/nodes/$run-C/links "$body_l")"
+# An artifact made by hand must give its location as url: the UI cannot open one under 'path'.
+body_p=$(printf '{"type":"doc","title":"p","key":"%s-DP","properties":{"kind":"review-page","path":"C:/x/review.html"}}' "$run")
+check "artifact with path refused" "'url' property, not 'path'" "$(send POST /api/nodes "$body_p")"
+send POST /api/nodes "$(printf '{"type":"doc","title":"p","key":"%s-DP","properties":{"kind":"review-page"}}' "$run")" >/dev/null
+check "artifact update with path refused" "not 'path'"   "$(send PUT /api/nodes/$run-DP '{"properties":{"path":"C:/x/review.html"}}')"
+check "artifact update with url accepted" '"ok":true'    "$(send PUT /api/nodes/$run-DP '{"properties":{"url":"C:/x/review.html"},"silent":true}')"
+send DELETE /api/nodes/$run-DP >/dev/null
+# A node with no status follows its owner: hidden with a closed parent, or with only closed nodes linking to it.
+send POST /api/nodes "$(printf '{"type":"task","title":"done owner","key":"%s-DO","status":"Done"}' "$run")"  >/dev/null
+send POST /api/nodes "$(printf '{"type":"doc","title":"child doc","key":"%s-DC","parentKey":"%s-DO","properties":{"url":"C:/x/c.md"}}' "$run" "$run")" >/dev/null
+send POST /api/nodes/$run-DO/links "$(printf '{"type":"link","title":"%s linked shot","url":"C:/x/%s.png","kind":"screenshot"}' "$run" "$run")" >/dev/null
+open_list=$(get "/api/nodes?q=$run-D&limit=1000"); all_list=$(get "/api/nodes?q=$run&includeClosed=true&limit=1000")
+[[ "$open_list" == *"$run-DC"* ]] && { echo "FAIL doc under a closed parent is hidden"; fail=1; } || echo "ok   doc under a closed parent is hidden"
+[[ "$(get "/api/nodes?q=$run%20linked&limit=1000")" == *'"count":0'* ]] && echo "ok   link only from closed nodes is hidden" || { echo "FAIL link only from closed nodes is hidden"; fail=1; }
+check "closed owner's doc shown with closed" "$run-DC"   "$all_list"
+check "ancestors kept for open work" '"ancestorOnly":true' "$(send POST /api/nodes "$(printf '{"type":"story","title":"open","key":"%s-DS","status":"Parked","parentKey":"%s-DO"}' "$run" "$run")" >/dev/null; get "/api/nodes?q=$run-DS&keepAncestors=true")"
+shot=$(get "/api/nodes?q=$run%20linked&includeClosed=true" | sed -n 's/.*"key":"\([^"]*\)".*/\1/p')
+for k in DS DC DO; do send DELETE "/api/nodes/$run-$k" >/dev/null; done; send DELETE "/api/nodes/$shot" >/dev/null
 tree=$(get "/api/nodes/$run-P/tree?includeClosed=true&full=true&edges=true&lastEvent=true")
 check "tree edges carry artifact kind" '"kind":"design-note"' "$tree"
 check "tree has last event" '"lastEvent":{'              "$tree"

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Aura.Api.Data;
 using Aura.Api.Models;
+using Aura.Api.Services;
 using Microsoft.EntityFrameworkCore;
 using static Aura.Api.Endpoints.NodeHelpers;
 
@@ -76,8 +77,21 @@ public static class NodeEndpoints
                 keepFrom = from;
             }
             // Recently closed: by when the status last changed, else (nothing recorded) by when the node was last written.
-            if (closed.Count > 0) query = query.Where(n => n.Status == null || !closed.Contains(n.Status)
-                || (keepFrom != null && (db.Events.Where(ev => ev.NodeId == n.Id && ev.Kind == "status").Max(ev => (DateTime?)ev.At) ?? n.UpdatedAt) >= keepFrom));
+            if (closed.Count > 0)
+            {
+                var shown = db.Nodes.Where(n => n.Status == null || !closed.Contains(n.Status)
+                    || (keepFrom != null && (db.Events.Where(ev => ev.NodeId == n.Id && ev.Kind == "status").Max(ev => (DateTime?)ev.At) ?? n.UpdatedAt) >= keepFrom));
+                query = query.Where(n => shown.Any(s => s.Id == n.Id));
+
+                // A node with no status of its own (a doc, a link, a PR) follows the node that owns it: its parent, or
+                // without one the nodes that link to it. Hidden when every owner is, it does not surface on its own.
+                const string links = NodeGraphQueries.LinksType;
+                query = query.Where(n => n.Status != null
+                    || (db.Edges.Any(e => e.FromId == n.Id && e.Type == ParentType)
+                        ? db.Edges.Any(e => e.FromId == n.Id && e.Type == ParentType && shown.Any(s => s.Id == e.ToId))
+                        : !db.Edges.Any(e => e.ToId == n.Id && e.Type == links)
+                          || db.Edges.Any(e => e.ToId == n.Id && e.Type == links && shown.Any(s => s.Id == e.FromId))));
+            }
         }
 
         if (snoozedOnly) query = query.Where(n => n.SnoozedUntil > now);
@@ -267,6 +281,8 @@ public static class NodeEndpoints
             SnoozedUntil = req.SnoozedUntil?.ToUniversalTime(),
             Properties = req.Properties is { } p ? MergeProperties(null, p) : null
         };
+        if (ArtifactRules.Check(node.Type, node.Properties) is { } artifactError)
+            return Results.BadRequest(new { error = artifactError });
 
         try
         {
@@ -444,6 +460,8 @@ public static class NodeEndpoints
         }
 
         if (req.Properties is { } patch) node.Properties = MergeProperties(node.Properties, patch);
+        if (ArtifactRules.Check(node.Type, node.Properties) is { } artifactError)
+            return Results.BadRequest(new { error = artifactError });
 
         var note = string.IsNullOrWhiteSpace(req.Note) ? null : req.Note.Trim();
         if (note is { Length: > MaxEventText }) return Results.BadRequest(new { error = $"note is limited to {MaxEventText} characters" });
