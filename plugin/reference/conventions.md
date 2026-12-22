@@ -38,7 +38,7 @@ Statuses are free text. In use:
 | `Pending` | Ready to be worked. |
 | `InProgress` | Being worked. |
 | `Blocked` | Waiting on someone/something; reason in `properties.blockedReason`. |
-| `Escalated` | Needs a human; question in `properties.escalation.question`. |
+| `Escalated` | Needs a human; question in `properties.escalation.question`. Shown to the person only when also tagged `user`. |
 | `Parked` | Set aside. |
 | `Proposed` | Suggested outside the current task; awaiting triage. |
 | `Active` / `Waiting` | Workstreams/epics: in motion / waiting on `properties.waitingOn`. |
