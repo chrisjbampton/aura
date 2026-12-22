@@ -1,4 +1,5 @@
 // The 'context' property: guidance for whoever works a node, inherited down the tree.
+export const INPUT_RELATION = 'context-input'
 export const CONTEXT_PROPERTY = 'context'
 
 /** Past this, an agent is better pointed at documents than handed the text. */

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ExternalLink, FileText, ImageOff } from 'lucide-react'
 import { previewUrl } from '@/api/preview'
 import { ArtifactPreviewDialog, type Preview } from '@/components/ArtifactPreviewDialog'
@@ -20,10 +20,12 @@ function shortTarget(target: string): string {
   return parts.length > 3 ? `…/${parts.slice(-2).join('/')}` : target
 }
 
-function ArtifactRow({ artifact, showSources, onPreview }: {
-  artifact: Artifact
-  showSources: boolean
+/** One artifact, opening the way its target allows; `children` adds a line under it. */
+export function ArtifactRow({ artifact, showSources = false, onPreview, children }: {
+  artifact: Omit<Artifact, 'sources'> & { sources?: string[] }
+  showSources?: boolean
   onPreview: (p: Preview) => void
+  children?: ReactNode
 }) {
   const target = classifyTarget(artifact.target)
   const open = target.how === 'markdown' || target.how === 'image'
@@ -47,9 +49,10 @@ function ArtifactRow({ artifact, showSources, onPreview }: {
           {artifact.target ? shortTarget(artifact.target) : 'no target'}
         </div>
         <div className="flex flex-wrap gap-2 font-mono text-xs text-muted-foreground">
-          {showSources && artifact.sources.map((s) => <NodeAnchor key={s} nodeKey={s} className="hover:underline">{s}</NodeAnchor>)}
+          {showSources && artifact.sources?.map((s) => <NodeAnchor key={s} nodeKey={s} className="hover:underline">{s}</NodeAnchor>)}
           <NodeAnchor nodeKey={artifact.key} className="hover:underline" title="The reference node">{artifact.key}</NodeAnchor>
         </div>
+        {children}
       </div>
     </div>
   )

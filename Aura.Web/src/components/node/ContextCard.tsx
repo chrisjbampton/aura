@@ -1,18 +1,24 @@
 import { useState } from 'react'
 import { Markdown } from '@/components/Markdown'
 import { HandedContext } from '@/components/node/HandedContext'
+import { OwnInputs } from '@/components/node/OwnInputs'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/textarea'
 import type { Draft } from '@/lib/useDraft'
+import type { EdgePeer } from '@/types/nodes'
 
-/** A node's own context, editable, and what it adds up to with everything above it. */
-export function ContextCard({ nodeKey, draft, saving, onSave, pollMs }: {
+/** A node's own context and inputs, editable, and what they add up to with everything above it. */
+export function ContextCard({ nodeKey, draft, saving, onSave, inputs, onAddInput, onRemoveInput, pollMs }: {
   nodeKey: string
   draft: Draft
   saving: boolean
   /** Calls back once saved. */
   onSave: (done: () => void) => void
+  /** The 'context-input' relations of this node. */
+  inputs: EdgePeer[]
+  onAddInput: (key: string) => void
+  onRemoveInput: (key: string) => void
   pollMs: number
 }) {
   const [editing, setEditing] = useState(false)
@@ -34,8 +40,9 @@ export function ContextCard({ nodeKey, draft, saving, onSave, pollMs }: {
         {editing
           ? <Textarea aria-label="Context" value={draft.value} onChange={(e) => draft.set(e.target.value)} rows={8} className="font-mono text-xs" />
           : draft.value.trim()
-            ? <Markdown>{draft.value}</Markdown>
+            ? <Markdown linkNodeKeys>{draft.value}</Markdown>
             : <p className="text-sm text-muted-foreground">None of its own.</p>}
+        <OwnInputs inputs={inputs} onAdd={onAddInput} onRemove={onRemoveInput} />
         <HandedContext nodeKey={nodeKey} pollMs={pollMs} />
       </CardContent>
     </Card>

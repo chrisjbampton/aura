@@ -4,9 +4,10 @@ import { ChevronDown, ChevronRight } from 'lucide-react'
 import { getContext } from '@/api/nodes'
 import { Markdown } from '@/components/Markdown'
 import { NodeAnchor } from '@/components/NodeAnchor'
+import { InputList } from '@/components/node/InputList'
 import { LONG_CONTEXT_CHARS } from '@/lib/context'
 
-/** What an agent working this node is handed: the saved context of everything above it, then its own. */
+/** What an agent working this node is handed: the saved context of everything above it, then its own, and the inputs. */
 export function HandedContext({ nodeKey, pollMs }: { nodeKey: string; pollMs: number }) {
   const [open, setOpen] = useState(false)
   const { data, error } = useQuery({ queryKey: ['context', nodeKey], queryFn: () => getContext(nodeKey), refetchInterval: pollMs })
@@ -32,9 +33,10 @@ export function HandedContext({ nodeKey, pollMs }: { nodeKey: string; pollMs: nu
               <NodeAnchor nodeKey={s.key} className="hover:underline"><span className="font-mono">{s.key}</span>: {s.title}</NodeAnchor>
               {s.key === data.key && ' (this node)'}
             </h3>
-            <Markdown>{s.context}</Markdown>
+            <Markdown linkNodeKeys>{s.context}</Markdown>
           </section>
         )))}
+      {open && data && <InputList inputs={data.inputs} nodeKey={data.key} />}
     </div>
   )
 }

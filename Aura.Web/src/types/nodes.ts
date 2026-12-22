@@ -82,12 +82,22 @@ export interface ContextSection {
   context: string
 }
 
+/** An artifact to be read before working the node, and the node it was set on. */
+export interface ContextInput {
+  key: string
+  title: string
+  kind?: string
+  target?: string
+  from: { key: string; type: string; title: string }
+}
+
 /** /nodes/{key}/context: what an agent working the node is handed. */
 export interface EffectiveContext {
   key: string
   /** How to read levels that disagree; absent when there is no context. */
   preamble?: string
   sections: ContextSection[]
+  inputs: ContextInput[]
   markdown: string
   totalChars: number
 }

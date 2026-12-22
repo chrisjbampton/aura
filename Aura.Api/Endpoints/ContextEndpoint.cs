@@ -30,8 +30,18 @@ public static class ContextEndpoint
             .Select(x => new ContextSection(x.Node.Key, x.Node.Type, x.Node.Title, x.Context!))
             .ToList();
 
-        var effective = EffectiveContext.From(sections);
+        var edges = await db.Edges.AsNoTracking()
+            .Where(e => e.Type == EffectiveContext.InputRelation && chain.Contains(e.FromId))
+            .Select(e => new { e.Id, e.FromId, e.Rank, e.To.Key, e.To.Title, e.To.Properties })
+            .ToListAsync();
+        var inputs = edges
+            .OrderBy(e => chain.IndexOf(e.FromId)).ThenBy(e => e.Rank).ThenBy(e => e.Id)
+            .Select(e => new ContextInput(e.Key, e.Title,
+                EffectiveContext.Read(e.Properties, "kind"), EffectiveContext.Read(e.Properties, "url"),
+                new ContextLevel(rows[e.FromId].Key, rows[e.FromId].Type, rows[e.FromId].Title)));
+
+        var effective = EffectiveContext.From(sections, inputs);
         var preamble = effective.Sections.Count > 0 ? EffectiveContext.Precedence : null;
-        return Results.Ok(new { node.Key, preamble, effective.Sections, effective.Markdown, effective.TotalChars });
+        return Results.Ok(new { node.Key, preamble, effective.Sections, effective.Inputs, effective.Markdown, effective.TotalChars });
     }
 }

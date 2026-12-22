@@ -1,5 +1,6 @@
 using Aura.Api.Data;
 using Aura.Api.Models;
+using Aura.Api.Services;
 using Microsoft.EntityFrameworkCore;
 using static Aura.Api.Endpoints.NodeHelpers;
 
@@ -42,6 +43,8 @@ public static class EdgeEndpoints
         var warnings = new List<string>();
         var (type, w) = await CheckVocabAsync(db, VocabEntry.KindRelation, req.Type);
         if (w != null) warnings.Add(w);
+        if (type == EffectiveContext.InputRelation && to.Type is not ("doc" or "link"))
+            warnings.Add($"{type} is meant to point at an artifact (a doc or link); {to.Key} is a {to.Type}");
 
         string? replaced = null;
         if (type == ParentType)

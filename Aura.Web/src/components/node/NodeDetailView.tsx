@@ -19,7 +19,7 @@ import { AnswerControls } from '@/components/answer/AnswerControls'
 import { AuthoredCommentsCard } from '@/components/node/AuthoredCommentsCard'
 import { ContextCard } from '@/components/node/ContextCard'
 import { answerKind, question } from '@/lib/attention'
-import { CONTEXT_PROPERTY, ownContext, withoutContext } from '@/lib/context'
+import { CONTEXT_PROPERTY, INPUT_RELATION, ownContext, withoutContext } from '@/lib/context'
 import { collectArtifacts } from '@/lib/artifacts'
 import { useDraft } from '@/lib/useDraft'
 import { hasWorkView, workViewHref } from '@/lib/work'
@@ -249,7 +249,12 @@ function Editor({ data, vocab, onChanged, onDeleted, warnings, setWarnings, erro
             </CardContent>
           </Card>
 
-          <ContextCard nodeKey={node.key} draft={context} saving={run.isPending} onSave={saveContext} pollMs={pollMs} />
+          <ContextCard
+            nodeKey={node.key} draft={context} saving={run.isPending} onSave={saveContext} pollMs={pollMs}
+            inputs={edges.out.filter((e) => e.type === INPUT_RELATION)}
+            onAddInput={(target) => run.mutate(() => addEdge(node.key, INPUT_RELATION, target))}
+            onRemoveInput={(target) => run.mutate(() => removeEdge(node.key, INPUT_RELATION, target))}
+          />
 
           <Card>
             <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">

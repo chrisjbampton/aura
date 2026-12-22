@@ -85,6 +85,7 @@ public static class VocabEndpoints
         {
             ("parent", "From is a child of To (one parent per node, no cycles)"), ("blocked-by", "From is blocked by To"),
             ("related", "Symmetric — stored once"), ("links", "From references To (a reference node)"),
+            ("context-input", "To is a doc or link to be read by whoever works From or anything under it"),
         }) Add(VocabEntry.KindRelation, v, d);
 
         foreach (var v in new[] { "Pending", "Active", "InProgress", "Waiting", "Blocked", "Escalated", "Parked" })

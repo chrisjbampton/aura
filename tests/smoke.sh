@@ -86,6 +86,19 @@ check "context size"            "\"totalChars\":$size"      "$context"
 check "context of unknown node" 'not found'                  "$(get /api/nodes/$run-NOPE/context)"
 send POST /api/nodes/$run-X3/events "$(printf '{"text":"from the leaf","author":"%s-x4"}' "$run")" >/dev/null
 check "authored events, on any node" "\"nodeKey\":\"$run-X3\"" "$(get /api/nodes/$run-X4/authored)"
+# Inputs: context-input targets of the node and everything above it, broadest first, each once.
+make "$(printf '{"type":"doc","title":"spec","key":"%s-D1","properties":{"url":"/tmp/spec.md","kind":"design-note"}}' "$run")"
+make "$(printf '{"type":"doc","title":"plan","key":"%s-D2","properties":{"url":"https://x.test/plan","kind":"report"}}' "$run")"
+input() { send POST "/api/nodes/$run-$1/edges" "$(printf '{"type":"context-input","target":"%s-%s"}' "$run" "$2")"; }
+check "input added"                 '"ok":true'                 "$(input X4 D2)"
+input X4 D1 >/dev/null; input X1 D1 >/dev/null
+check "input should be an artifact" 'meant to point at'         "$(input X4 X3)"
+send DELETE "/api/nodes/$run-X4/edges?type=context-input&target=$run-X3" >/dev/null
+inputs=$(get "/api/nodes/$run-X4/context")
+check "inputs build up, broadest first, each once" "\"inputs\":[{\"key\":\"$run-D1\",\"title\":\"spec\",\"kind\":\"design-note\",\"target\":\"/tmp/spec.md\",\"from\":{\"key\":\"$run-X1\",\"type\":\"project\",\"title\":\"top\"}},{\"key\":\"$run-D2\"" "$inputs"
+listed="## Inputs\\n\\n- $run-D1: spec (design-note): /tmp/spec.md (from project $run-X1)\\n- $run-D2: plan (report): https://x.test/plan (from task $run-X4)"
+check "inputs follow the sections"  "ctx-own\\n\\n$listed\""  "$inputs"
+
 # The MCP tool, when told where the built server is: MCP_DLL=path/to/Aura.Mcp.dll tests/smoke.sh ...
 if [ -n "${MCP_DLL:-}" ]; then
     reply=$( { printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}' \
@@ -93,8 +106,9 @@ if [ -n "${MCP_DLL:-}" ]; then
                  "$(printf '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_context","arguments":{"key":"%s-X4"}}}' "$run")"
                sleep 6; } | dotnet "$MCP_DLL" --url "$base" 2>/dev/null )
     check "mcp get_context returns the document" "$document" "$reply"
+   check "mcp get_context lists the inputs" "$listed" "$reply"
 fi
-for k in X4 X3 X2 X1; do send DELETE "/api/nodes/$run-$k" >/dev/null; done
+for k in X4 X3 X2 X1 D1 D2; do send DELETE "/api/nodes/$run-$k" >/dev/null; done
 
 # Answering what waits on the person.
 make "$(printf '{"type":"task","title":"gate","key":"%s-G1","status":"Waiting","tags":"gate"}' "$run")"

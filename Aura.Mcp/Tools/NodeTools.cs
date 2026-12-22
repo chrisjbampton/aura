@@ -57,7 +57,7 @@ public static class NodeTools
         [Description("Max events to return (default 20).")] int? eventLimit = null)
         => Get(http, $"/api/nodes/{Uri.EscapeDataString(key)}" + Query(("eventLimit", eventLimit?.ToString())));
 
-    [McpServerTool(Name = "get_context"), Description("Get the context to work a node by, as one markdown document: the guidance on each node above it, broadest first, then its own, each under a heading naming its source. Where two levels disagree, the nearer one wins (item over epic over scope). Agents read it at the start and again at each milestone, and never write it.")]
+    [McpServerTool(Name = "get_context"), Description("Get the context to work a node by, as one markdown document: the guidance on each node above it, broadest first, then its own, each under a heading naming its source. Where two levels disagree, the nearer one wins (item over epic over scope). It ends with an Inputs list: the artifacts set with a context-input relation on the node or anything above it, with where each is; they add up rather than override, and you read the files yourself. Agents read this at the start and again at each milestone, and never write context. Only the person or the orchestrator sets inputs: you may create artifact nodes, but never add context-input to your own item.")]
     public static async Task<string> GetContext(
         HttpClient http,
         [Description("Node key (e.g. PLAT-250, N-42) or numeric id.")] string key)
@@ -147,7 +147,7 @@ public static class NodeTools
     public static Task<JsonElement> LinkNodes(
         HttpClient http,
         [Description("The subject node (key or id).")] string key,
-        [Description("Relation type: parent, blocked-by, related, links, or any other (unknown types give a warning).")] string type,
+        [Description("Relation type: parent, blocked-by, related, links, context-input, or any other (unknown types give a warning).")] string type,
         [Description("The other node (key or id).")] string target,
         [Description("If true, remove the relation instead.")] bool remove = false,
         [Description("Who added it — session id or the user's name.")] string? createdBy = null)

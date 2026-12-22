@@ -94,6 +94,12 @@ The web UI's **Agentic work** and **Agents** pages are drawn from these conventi
   **Where two levels disagree, the nearer one wins** (item over epic over scope).
   Only the person and the orchestrator write it; **agents read it and never write it**, at the start and again at each
   milestone. Keep it short (the web UI warns past about 4,000 characters) and point to documents for detail.
+- **Inputs** are the artifacts to read before working a node: `link_nodes(<work item>, "context-input", <artifact>)`,
+  where the artifact is a `doc` or `link` node with a `kind`. `get_context` lists those of the item and of every node
+  above it, broadest first and each once; they add up, they never override. It gives where each is, not its contents:
+  open the files yourself. `links` still means "this node produced it".
+  Only the person and the orchestrator set inputs. **An agent may create artifact nodes but never adds `context-input`
+  to its own item.** A file not yet in Aura is registered first (`add_link` from the node that produced or supplied it).
 - An agent comments on its **work item** with `add_event(..., author=<agent node key>)`. Comment at least every 20 minutes:
   the Agents page flags an agent that has been quiet longer.
 - Something an agent produced is an artifact: `add_link(key, type="doc" or "link", title, url, kind=…)`, where `url` is an

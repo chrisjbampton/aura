@@ -21,6 +21,8 @@ reports the orchestrator as not running and offers to start another.
   `answer` event). Put what was decided into `context` on the work it affects. An approved gate or answered question is
   already Done; a gate with `decision: "changes"` is open: give the note to whoever reworks it, and set it `Waiting`
   again when the rework is ready.
+- **A gate that passed:** link the stage's approved outputs as `context-input` on the next stage's work, and put the
+  person's decision in its `context`.
 - **Proposed** items: accept (`Pending`), drop (`Done`, with a note why) or ask the person.
 - **Agent nodes** whose agent is no longer running: set `Done` or `Failed` with `result` and `endedAt`.
 
