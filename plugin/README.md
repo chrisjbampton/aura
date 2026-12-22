@@ -11,8 +11,16 @@ Adds Aura (a graph of work shared by you and your AI agents) to Claude Code:
 - **`/aura:handover [KEY]`**: write a `handover.md` so a fresh session can pick the work up;
 - **hooks** on the Agent tool: a brief with the lines `Aura work item: KEY` and `Aura agent node: KEY` marks those
   nodes `InProgress` and records the agent's id (`aura-mcp hook`; see `reference/conventions.md`);
+- **the Aura team** (`team/`, `agents/`, `skills/orchestrate/`): **`/aura:orchestrate SCOPE`** runs an
+  `agentic-workstream` as orchestrator, with **designer, architect, developer, reviewer and integrator** agents
+  (`aura:designer` and so on). Each role's method is a file in `team/roles/`; the process is `team/process.md`. A
+  project describes itself in `.aura/project.json` (`team/profile.md`): its paths, branches and test commands, and it
+  can extend any role with an additions file, replace it with its own agent, add roles (such as an art agent working a
+  request queue), and change the steps of each kind of goal. `tools/aura_team.py` checks and resolves a profile and lays
+  out a goal in Aura; `tools/review_report.py` builds the self-contained review pages the person decides from (needs
+  Python 3.10+ and Pillow);
 - reference docs the skills use: Aura conventions, the work-item overview format, and starter playbooks for stories,
-  bug fixes, escalations and post-merge tidy-up (`reference/`).
+  bug fixes, escalations, post-merge tidy-up and orchestrating (`reference/`).
 
 ## Setup
 

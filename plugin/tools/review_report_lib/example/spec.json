@@ -1,0 +1,232 @@
+{
+ "title": "Example review: every section type",
+ "aura": "HUB-example",
+ "summary": "Every section type, drawn from simple shapes. *Nothing here is a real decision.*\n\n- Click any picture to enlarge it; arrow keys step, `Esc` closes.",
+ "question": {
+  "text": "Which badge should ship?",
+  "options": [
+   "Plain",
+   "Rounded",
+   "Ringed"
+  ],
+  "recommended": "Rounded"
+ },
+ "sections": [
+  {
+   "type": "options",
+   "title": "Badge designs",
+   "intro": "Three candidates, scored against the pillars.",
+   "items": [
+    {
+     "name": "Plain",
+     "images": [
+      {
+       "src": "plain.svg",
+       "label": "plain"
+      }
+     ],
+     "summary": "The current **square**.",
+     "pros": [
+      "No new work"
+     ],
+     "cons": [
+      "Looks like a crate"
+     ],
+     "cost": "none",
+     "scores": {
+      "Clarity": 4,
+      "Character": 2,
+      "Effort": 5
+     }
+    },
+    {
+     "name": "Rounded",
+     "images": [
+      "rounded.svg"
+     ],
+     "summary": "Softer corners.",
+     "pros": [
+      "Clear upgrade"
+     ],
+     "cons": [
+      "Warmer than the theme"
+     ],
+     "cost": "1 pass",
+     "scores": {
+      "Clarity": 4,
+      "Character": 4,
+      "Effort": 3
+     },
+     "detail": "- Needs a matching icon"
+    },
+    {
+     "name": "Ringed",
+     "images": [
+      "ringed.svg"
+     ],
+     "summary": "Distinctive.",
+     "pros": [
+      "Most character"
+     ],
+     "cons": [
+      "Busy when small"
+     ],
+     "cost": "2 passes",
+     "scores": {
+      "Clarity": 2,
+      "Character": 5,
+      "Effort": 1
+     }
+    }
+   ]
+  },
+  {
+   "type": "compare",
+   "title": "Before and after",
+   "intro": "Drag the handle, or switch to side by side.",
+   "pairs": [
+    {
+     "name": "Badge",
+     "before": "plain.svg",
+     "after": "rounded.svg",
+     "note": "Corners only."
+    }
+   ]
+  },
+  {
+   "type": "gallery",
+   "title": "Gallery",
+   "items": [
+    {
+     "src": "plain.svg",
+     "caption": "plain",
+     "tags": [
+      "square"
+     ]
+    },
+    {
+     "src": "rounded.svg",
+     "caption": "rounded",
+     "tags": [
+      "square"
+     ]
+    },
+    {
+     "src": "ringed.svg",
+     "caption": "ringed",
+     "tags": [
+      "round"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "grid",
+   "title": "Animation",
+   "rows": [
+    {
+     "name": "pulse",
+     "strip": "strip.png",
+     "frames": 4
+    }
+   ],
+   "fps": 4
+  },
+  {
+   "type": "chart",
+   "title": "Throughput",
+   "kind": "line",
+   "x": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "unit": "/min",
+   "series": [
+    {
+     "name": "Plain",
+     "values": [
+      2,
+      4,
+      5,
+      5
+     ]
+    },
+    {
+     "name": "Rounded",
+     "values": [
+      3,
+      5,
+      7,
+      8
+     ]
+    }
+   ]
+  },
+  {
+   "type": "diagram",
+   "title": "Decision flow",
+   "svg": "loop.svg"
+  },
+  {
+   "type": "diagram",
+   "title": "Systems",
+   "direction": "right",
+   "nodes": [
+    {
+     "id": "a",
+     "label": "Designer"
+    },
+    {
+     "id": "b",
+     "label": "Review page",
+     "accent": true
+    },
+    {
+     "id": "c",
+     "label": "Person"
+    }
+   ],
+   "edges": [
+    {
+     "from": "a",
+     "to": "b",
+     "label": "builds"
+    },
+    {
+     "from": "b",
+     "to": "c",
+     "label": "decides"
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "title": "Stories",
+   "columns": [
+    "Story",
+    "Owns",
+    "After"
+   ],
+   "rows": [
+    [
+     "s1 foundation",
+     "Seam.cs",
+     "-"
+    ],
+    [
+     "s2 content",
+     "data.json",
+     "s1"
+    ]
+   ]
+  },
+  {
+   "type": "notes",
+   "title": "Evidence",
+   "collapsed": true,
+   "body": "Folded away until opened."
+  }
+ ]
+}

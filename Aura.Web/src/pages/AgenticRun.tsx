@@ -5,6 +5,7 @@ import { OrgChart } from '@/components/orgchart/OrgChart'
 import { ProposalsCard } from '@/components/proposals/ProposalsCard'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { TeamCard } from '@/components/team/TeamCard'
 import { UsageCard } from '@/components/usage/UsageCard'
 import { ArtifactsCard } from '@/components/workstream/ArtifactsCard'
 import { HideDoneToggle } from '@/components/workstream/HideDoneToggle'
@@ -55,6 +56,8 @@ function Run({ nodeKey }: { nodeKey: string }) {
           </Tabs>
         </CardContent>
       </Card>
+
+      <TeamCard scope={model.root} />
 
       <UsageCard nodeKey={nodeKey} />
 

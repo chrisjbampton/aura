@@ -57,12 +57,13 @@ public static class NodeTools
         [Description("Max events to return (default 20).")] int? eventLimit = null)
         => Get(http, $"/api/nodes/{Uri.EscapeDataString(key)}" + Query(("eventLimit", eventLimit?.ToString())));
 
-    [McpServerTool(Name = "get_context"), Description("Get the context to work a node by, as one markdown document: the guidance on each node above it, broadest first, then its own, each under a heading naming its source. Where two levels disagree, the nearer one wins (item over epic over scope). It ends with an Inputs list: the artifacts set with a context-input relation on the node or anything above it, with where each is; they add up rather than override, and you read the files yourself. Agents read this at the start and again at each milestone, and never write context. Only the person or the orchestrator sets inputs: you may create artifact nodes, but never add context-input to your own item.")]
+    [McpServerTool(Name = "get_context"), Description("Get the context to work a node by, as one markdown document. With role (an Aura team role such as developer, or the role a project adds), it starts with the Instructions: the files to read for that role and the node's outline step, from the scope's team profile, broadest first; read them all before starting. Then the step's brief, then the guidance on each node above it, broadest first, then its own, each under a heading naming its source, including any contextFor meant only for the role. Where two levels disagree, the nearer one wins (item over epic over scope). Then the Inputs: the artifacts set with a context-input relation on the node or anything above it, with where each is; they add up rather than override, and you read the files yourself. It ends with the Project: paths, branches, commands and tools. Agents read this at the start and again at each milestone, and never write context or contextFor. Only the person or the orchestrator sets inputs: you may create artifact nodes, but never add context-input to your own item.")]
     public static async Task<string> GetContext(
         HttpClient http,
-        [Description("Node key (e.g. PLAT-250, N-42) or numeric id.")] string key)
+        [Description("Node key (e.g. PLAT-250, N-42) or numeric id.")] string key,
+        [Description("Your role in the Aura team (designer, architect, developer, reviewer, integrator, or one the project adds). Omit for the role of the node's step.")] string? role = null)
     {
-        var result = await Get(http, $"/api/nodes/{Uri.EscapeDataString(key)}/context");
+        var result = await Get(http, $"/api/nodes/{Uri.EscapeDataString(key)}/context" + Query(("role", role)));
         if (!result.TryGetProperty("markdown", out var markdown)) return result.GetRawText();
         var document = markdown.GetString()!;
         return document.Length > 0 ? document : $"No context is set on {key} or anything above it.";

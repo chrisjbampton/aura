@@ -80,6 +80,15 @@ export interface ContextSection {
   type: string
   title: string
   context: string
+  /** Set when the guidance is meant only for this role (the node's contextFor). */
+  role?: string
+}
+
+/** A file an agent reads for its role or step, from the scope's team profile. Only where it is, never its text. */
+export interface ContextInstruction {
+  path: string
+  from?: string
+  what?: string
 }
 
 /** An artifact to be read before working the node, and the node it was set on. */
@@ -99,7 +108,15 @@ export interface EffectiveContext {
   sections: ContextSection[]
   inputs: ContextInput[]
   markdown: string
+  /** Length of the guidance and inputs alone: what the person writes. */
   totalChars: number
+  /** The role it was put together for: the one asked for, else the role of the node's step. */
+  role?: string
+  step?: string
+  instructions: ContextInstruction[]
+  stepBrief?: string
+  /** The roles of the scope's team, when it has a profile. */
+  roles: string[]
 }
 
 export interface AnswerBody {

@@ -50,10 +50,10 @@ function expect<T>(data: T, ok: boolean): T {
   return data
 }
 
-export async function getContext(key: string): Promise<EffectiveContext> {
-  const { data } = await apiClient.get<EffectiveContext>(`/api/nodes/${enc(key)}/context`).catch(fail)
-  // A server from before inputs leaves the list out.
-  return { ...expect(data, Array.isArray(data.sections)), inputs: data.inputs ?? [] }
+export async function getContext(key: string, role?: string): Promise<EffectiveContext> {
+  const { data } = await apiClient.get<EffectiveContext>(`/api/nodes/${enc(key)}/context`, { params: role ? { role } : undefined }).catch(fail)
+  // A server from before inputs, or before team profiles, leaves those lists out.
+  return { ...expect(data, Array.isArray(data.sections)), inputs: data.inputs ?? [], instructions: data.instructions ?? [], roles: data.roles ?? [] }
 }
 
 export async function listAuthoredEvents(key: string): Promise<{ count: number; truncated?: boolean; events: AuthoredEvent[] }> {

@@ -9,7 +9,7 @@ fill in. Edit them as you learn what works; a step that has not been proven in p
 | [story.md](story.md) | Picking up a Jira story and taking it from status check to a committed branch |
 | [bug-fix.md](bug-fix.md) | A Bug needs a code fix, a test and a PR (investigating first if the cause is unknown) |
 | [escalation.md](escalation.md) | Triaging an escalation from intake to a diagnosis, a fix ticket, or a reply to support |
-| [agentic-orchestrator.md](agentic-orchestrator.md) | Running an `agentic-workstream`: heartbeat, answers, agents, waiting on the person |
+| [agentic-orchestrator.md](agentic-orchestrator.md) | Running an `agentic-workstream` with the Aura team (`/aura:orchestrate`): team profile, outlines, agents by role, gates, answers |
 | [pr.md](pr.md) | A PR has merged and the loose ends need tidying (worktree, Jira, Aura) |
 
 Conventions used throughout: `../conventions.md`. Overview format: `../overview-format.md`.

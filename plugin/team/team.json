@@ -1,0 +1,77 @@
+{
+  "$comment": "Responsibility: the generic Aura team, the defaults a project profile (.aura/project.json) extends: its roles and the outline of steps for each kind of goal. Paths are relative to this folder. Read by tools/aura_team.py; described in profile.md.",
+  "instructions": ["roles/_agent.md"],
+  "roles": {
+    "designer": {
+      "agent": "aura:designer",
+      "model": "opus",
+      "method": "roles/designer.md",
+      "description": "A broad goal about what the product should be: researches it and returns two or three costed options with a recommendation, then writes the chosen one into the design documents."
+    },
+    "architect": {
+      "agent": "aura:architect",
+      "model": "opus",
+      "method": "roles/architect.md",
+      "description": "A feature that adds or changes a system: writes a design note and breaks it into stories with acceptance behaviours and file ownership."
+    },
+    "developer": {
+      "agent": "aura:developer",
+      "model": "sonnet",
+      "method": "roles/developer.md",
+      "description": "One story in its own worktree: builds it, tests every acceptance behaviour, runs only its own tier-1 checks, hands over for review."
+    },
+    "reviewer": {
+      "agent": "aura:reviewer",
+      "model": "sonnet",
+      "method": "roles/reviewer.md",
+      "description": "Reviews a story (or, on a stronger model, a whole feature) against its story and design; approves or lists must-fix items."
+    },
+    "integrator": {
+      "agent": "aura:integrator",
+      "model": "sonnet",
+      "method": "roles/integrator.md",
+      "description": "Runs the feature gate and the batch gate: merges, regenerates derived values, runs the expensive suites once."
+    }
+  },
+  "outlines": {
+    "design-goal": {
+      "title": "Broad design goal",
+      "steps": [
+        { "id": "design-options", "title": "Design options and review page", "role": "designer", "type": "task" },
+        { "id": "design-approval", "title": "Design approval", "gate": "person", "type": "task" },
+        { "id": "design-docs", "title": "Write the chosen design into the design documents", "role": "designer", "type": "task" },
+        { "id": "architecture", "title": "Architecture pass: design note and stories", "role": "architect", "type": "task" },
+        { "id": "architecture-approval", "title": "Architecture approval", "gate": "person", "type": "task" },
+        { "id": "stories", "title": "Stories (the architect adds them here)", "role": "developer", "type": "epic", "container": true },
+        { "id": "followups", "title": "Follow-ups", "role": "developer", "type": "story", "after": ["stories"] },
+        { "id": "feature-review", "title": "Feature review", "role": "reviewer", "model": "opus", "type": "task" },
+        { "id": "feature-gate", "title": "Feature gate", "role": "integrator", "gate": "tests", "type": "task" },
+        { "id": "batch-gate", "title": "Batch gate", "role": "integrator", "gate": "tests", "type": "task" },
+        { "id": "release", "title": "Fast-forward main and push", "type": "task" }
+      ]
+    },
+    "system-feature": {
+      "title": "Feature that changes a system",
+      "steps": [
+        { "id": "architecture", "title": "Architecture pass: design note and stories", "role": "architect", "type": "task" },
+        { "id": "architecture-approval", "title": "Architecture approval", "gate": "person", "type": "task" },
+        { "id": "stories", "title": "Stories (the architect adds them here)", "role": "developer", "type": "epic", "container": true },
+        { "id": "followups", "title": "Follow-ups", "role": "developer", "type": "story", "after": ["stories"] },
+        { "id": "feature-review", "title": "Feature review", "role": "reviewer", "model": "opus", "type": "task" },
+        { "id": "feature-gate", "title": "Feature gate", "role": "integrator", "gate": "tests", "type": "task" },
+        { "id": "batch-gate", "title": "Batch gate", "role": "integrator", "gate": "tests", "type": "task" },
+        { "id": "release", "title": "Fast-forward main and push", "type": "task" }
+      ]
+    },
+    "content-feature": {
+      "title": "Content-only feature",
+      "steps": [
+        { "id": "stories", "title": "Stories", "role": "developer", "type": "epic", "container": true },
+        { "id": "followups", "title": "Follow-ups", "role": "developer", "type": "story", "after": ["stories"] },
+        { "id": "feature-gate", "title": "Feature gate", "role": "integrator", "gate": "tests", "type": "task" },
+        { "id": "batch-gate", "title": "Batch gate", "role": "integrator", "gate": "tests", "type": "task" },
+        { "id": "release", "title": "Fast-forward main and push", "type": "task" }
+      ]
+    }
+  }
+}

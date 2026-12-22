@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 90" width="420" height="90" font-family="system-ui,sans-serif" font-size="13">
+  <g fill="#252c35" stroke="#56616e">
+    <rect x="5" y="25" width="100" height="40" rx="7"/><rect x="160" y="25" width="100" height="40" rx="7"/><rect x="315" y="25" width="100" height="40" rx="7"/>
+  </g>
+  <g fill="#e3e8ec" text-anchor="middle"><text x="55" y="50">Propose</text><text x="210" y="50">Report</text><text x="365" y="50">Choose</text></g>
+  <g stroke="#efbd67" stroke-width="2"><path d="M105 45H160"/><path d="M260 45H315"/></g>
+</svg>

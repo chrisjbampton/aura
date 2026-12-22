@@ -70,8 +70,8 @@ folder name), else the folder matching `<KEY>-*` under `docsFolder`. Under WSL, 
    - **Heartbeat**: who `orchestrator` is and how long since `orchestratorSeenAt`.
 4. **Hand-off.** Heartbeat within 10 minutes: another session is orchestrating. Say which (`orchestrator`,
    `orchestratorSession`) and **stop; do not take over**. Older or absent: **take over** (running this skill on the
-   scope is the request to resume it) and follow `${CLAUDE_PLUGIN_ROOT}/reference/playbooks/agentic-orchestrator.md`,
-   which starts by setting `orchestrator`, `orchestratorSession`, `repo` and `orchestratorSeenAt`.
+   scope is the request to resume it): follow `${CLAUDE_PLUGIN_ROOT}/skills/orchestrate/SKILL.md` (`/aura:orchestrate`)
+   from its first step, which claims the scope and loads the project's team.
 
 ## New work (creates the workstream, folder and overview)
 

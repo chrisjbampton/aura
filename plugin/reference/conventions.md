@@ -109,7 +109,16 @@ The web UI's **Agentic work** and **Agents** pages are drawn from these conventi
   and say nothing (they log to `aura-hook.log` in the temp folder).
 - **Context** is guidance for whoever works a node: `properties.context`, a markdown string, on any node. What an agent
   is handed is the context of every node above its work item, broadest first, then the item's own (`get_context(key)`).
-  **Where two levels disagree, the nearer one wins** (item over epic over scope).
+  **Where two levels disagree, the nearer one wins** (item over epic over scope). `properties.contextFor` is guidance
+  for one role only: an object of role name to markdown (`{"reviewer": "be strict on persistence"}`), handed only to
+  `get_context(key, role=<that role>)`, after the shared context of the same node.
+- **The team profile:** a scope run by the Aura team carries `properties.profile`, the project's resolved team
+  (`team/profile.md`): roles with their agent, model and instruction file paths; outlines of steps; the project's paths,
+  branches, commands and tools; the commit and `profileHash` it was read at. The orchestrator copies it there and
+  refreshes it; it holds paths, never instruction text. `get_context(key, role)` lists the files for the role and the
+  item's step (the nearest `properties.step` above it, with its `outline`), the step's brief, and the project's facts.
+- **Steps:** a node laid out from an outline carries `step`, `outline` and `role`; a gate also `gateKind` (`person` or
+  `tests`). A step with `container: true` (Stories) holds the real work as children.
   Only the person and the orchestrator write it; **agents read it and never write it**, at the start and again at each
   milestone. Keep it short (the web UI warns past about 4,000 characters) and point to documents for detail.
 - **Inputs** are the artifacts to read before working a node: `link_nodes(<work item>, "context-input", <artifact>)`,

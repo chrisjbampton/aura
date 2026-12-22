@@ -43,7 +43,7 @@ check "cascade closes child" 'Also set 1 open descendant' "$(send PUT /api/nodes
 check "child is done"     '"status":"Done"'              "$(get /api/nodes/$run-C)"
 
 check "export"            '"FormatVersion"'              "$(get /api/export)"
-check "import refuses populated db" 'already has nodes' "$(curl -s -X POST "$base/api/import" "${J[@]}" --data-binary "$(get /api/export)")"
+check "import refuses populated db" 'already has nodes' "$(get /api/export | curl -s -X POST "$base/api/import" "${J[@]}" --data-binary @-)"
 check "settings rejects relative path" 'absolute'        "$(send PUT /api/settings '{"workItemsRoot":"relative/path"}')"
 check "traversal blocked" '400'                          "$(curl -s -o /dev/null -w '%{http_code}' --path-as-is "$base/api/files/workitems/x/..%2f..%2fetc%2fpasswd")"
 
@@ -127,6 +127,36 @@ if [ -n "${MCP_DLL:-}" ]; then
    check "mcp get_context lists the inputs" "$listed" "$reply"
 fi
 for k in X4 X3 X2 X1 D1 D2; do send DELETE "/api/nodes/$run-$k" >/dev/null; done
+
+# Team profile: a scope's resolved team gives a role its instruction files and the step its brief; contextFor is
+# guidance for one role only. Instructions are listed, never copied.
+body_t1=$(cat <<'EOF' | sed "s/RUN/$run/g"
+{"type":"agentic-workstream","title":"scope","key":"RUN-T1","properties":{"contextFor":{"developer":"dev-scope"},
+ "profile":{"project":"P","repo":"/r","commit":"abc123","roles":{
+   "developer":{"instructions":[{"path":"/p/_agent.md","from":"plugin","what":"conventions"},{"path":"/p/developer.md","from":"plugin","what":"developer method"}]},
+   "reviewer":{"instructions":[{"path":"/p/reviewer.md"}]}},
+  "outlines":{"k":{"steps":[{"id":"stories","title":"Stories","brief":"Keep it small.","instructions":[{"path":"/r/steps/stories.md","from":"project"}]}]}}}}}
+EOF
+)
+make "$body_t1"
+make "$(printf '{"type":"epic","title":"stories","key":"%s-T2","parentKey":"%s-T1","properties":{"step":"stories","outline":"k","role":"developer"}}' "$run" "$run")"
+make "$(printf '{"type":"story","title":"s1","key":"%s-T3","parentKey":"%s-T2","properties":{"context":"ctx-s1","contextFor":{"reviewer":"rev-only"}}}' "$run" "$run")"
+dev=$(get "/api/nodes/$run-T3/context")
+check "role comes from the step"      '"role":"developer","step":"stories"'                                  "$dev"
+check "role and step instructions"    '## Instructions for the developer\n\n'                                "$dev"
+check "instructions listed in order"  '1. /p/_agent.md (conventions, plugin)\n2. /p/developer.md (developer method, plugin)\n3. /r/steps/stories.md (project)' "$dev"
+check "step brief"                    '## Step: Stories\n\nKeep it small.'                                    "$dev"
+check "role guidance from the scope"  "## Context for the developer from agentic-workstream $run-T1: scope\n\ndev-scope" "$dev"
+check "project facts"                 '## Project\n\n- project: P\n- repo: /r\n- profile read at commit: abc123' "$dev"
+check "roles on offer"                '"roles":["developer","reviewer"]'                                     "$dev"
+[[ "$dev" == *rev-only* ]] && { echo "FAIL other role's guidance is left out"; fail=1; } || echo "ok   other role's guidance is left out"
+rev=$(get "/api/nodes/$run-T3/context?role=reviewer")
+check "asked role wins over the step's" '1. /p/reviewer.md\n2. /r/steps/stories.md (project)'                 "$rev"
+check "role guidance on the item"     "## Context for the reviewer from story $run-T3: s1\n\nrev-only"         "$rev"
+[[ "$rev" == *dev-scope* ]] && { echo "FAIL developer guidance is left out for the reviewer"; fail=1; } || echo "ok   developer guidance is left out for the reviewer"
+check "guidance alone counts to the size" "\"totalChars\":$(printf '%b' "Where two levels disagree, the nearer one wins: an item over its epic, an epic over its scope.\n\n## Context from story $run-T3: s1\n\nctx-s1\n\n## Context for the reviewer from story $run-T3: s1\n\nrev-only" | wc -c | tr -d ' ')" "$rev"
+check "no profile, no instructions"   '"instructions":[]'                                                    "$(get "/api/nodes/$run-T1/context?role=nobody")"
+for k in T3 T2 T1; do send DELETE "/api/nodes/$run-$k" >/dev/null; done
 
 # Answering what waits on the person.
 make "$(printf '{"type":"task","title":"gate","key":"%s-G1","status":"Waiting","tags":"gate,User"}' "$run")"
