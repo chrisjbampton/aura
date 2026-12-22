@@ -92,7 +92,8 @@ The web UI's **Agentic work** and **Agents** pages are drawn from these conventi
   work item that needs it); dependencies are `blocked-by`. Tag a task `gate` when
   it needs a test run or review before what follows, and add `user` as well when that approval is the person's.
 - Work an agent suggests outside its own task is created with status `Proposed` and waits for triage. Set
-  `properties.proposedBy` to the proposing agent's node key (and give `author`).
+  `properties.proposedBy` to the proposing agent's node key (and give `author`). A ticket's child issues brought in by
+  `/aura:agentic` are `Proposed` too, keyed by their Jira key, with `imported: "jira"` and `proposedBy` = the scope.
 - Each running AI agent is a node of type `agent` whose **parent is the work item it is working on** (a helper's parent is
   the agent that started it). Properties, all optional strings: `role`, `model`, `agentId`, `worktree`, `branch`,
   `startedAt`, `endedAt`, `result`. Status `InProgress` while running, then `Done` or `Failed`.

@@ -40,7 +40,8 @@ Before refreshing the heartbeat (which marks answers as picked up):
   design note's status line.
 - **Proposed** items: accept (`Pending`, under the follow-ups story or the run's follow-ups epic; write acceptance
   behaviours into a story made from one), merge into a duplicate, drop (`Done`, with a note why), or put them to the
-  person in one question.
+  person in one question. Items with `imported: "jira"` (the ticket's child issues, brought in by `/aura:agentic`) are
+  not sorted here: they are placed when their goal is laid out (section 4).
 - **Agent nodes** whose agent is no longer running: `Done` or `Failed`, with `result` and `endedAt`.
 - **Baseline failures** an integrator or reviewer reported: keep one list, with the main commit, in the scope's
   `context` (or the feature epic's), so nobody re-proves them.
@@ -52,6 +53,16 @@ Before refreshing the heartbeat (which marks answers as picked up):
 `blocked-by`, with `step`, `outline` and `role` on each, and person gates tagged `gate,user`. Use `--dry-run` first.
 The outlines and their steps are in the scope's `profile`; pick the kind with the person. When planning a batch, ask
 the person its scope (full tier 3, or quick only) as a question, rather than leaving them to reach for a gate.
+
+**Place imported child issues** (`imported: "jira"`, `Proposed`) once the goal is laid out. Tell the person how you mean
+to place them when you agree the outline:
+- **The work is already broken down** (no architecture step, as in a content feature): move each child into the
+  Stories container (`move_node`), write its acceptance behaviours from its `acceptance`, and set it `Pending`.
+- **There is an architecture step:** link the children as `context-input` on that step, so the architect reads them.
+  The architect keeps, merges or splits them into the stories it adds. Each child then becomes a story (moved and
+  set `Pending`), or is merged into one (`Done`, noting the story's key), or is dropped with the person's agreement.
+- **Before the run closes,** no imported child is left `Proposed`. Jira is never updated: the final report lists
+  each child's key and what became of it, for the person to update the ticket.
 
 **Start what is ready:** `get_tree(<KEY>)`: Pending items with nothing open in `blocked-by`. For each:
 1. The role is the step's `role` (a story under a Stories container: developer, then reviewer). The agent and model

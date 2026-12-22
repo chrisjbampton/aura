@@ -6,9 +6,10 @@ description: Run an agentic workstream (a scope) with the Aura team as its orche
 # Orchestrate a scope with the Aura team
 
 Takes a scope key (a node of type `agentic-workstream`), and optionally a goal to plan. If none is given, ask; don't
-guess. If the key isn't an `agentic-workstream`, say so: offer to create one under the project or the ordinary
-workstream it serves (`create_node(type="agentic-workstream", parentKey=…, status="Active")`), and stop until the person
-agrees.
+guess. If the key has no Aura node yet (a new Jira ticket, say), follow `${CLAUDE_PLUGIN_ROOT}/skills/agentic/SKILL.md`
+(`/aura:agentic`) instead: it sets the scope up from the ticket, then comes back here. If the key is another kind of
+node, say so: offer to create a scope under the project or the ordinary workstream it serves
+(`create_node(type="agentic-workstream", parentKey=…, status="Active")`), and stop until the person agrees.
 
 Read first:
 - `${CLAUDE_PLUGIN_ROOT}/reference/playbooks/agentic-orchestrator.md`: your routine. Follow it.

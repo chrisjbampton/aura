@@ -6,6 +6,9 @@ Adds Aura (a graph of work shared by you and your AI agents) to Claude Code:
 - **`/aura:workitem KEY`**: start or resume a work item. For new work it creates the Aura workstream from the Jira
   ticket, the docs folder and `overview.md`; for existing work it is read-only and reports status from Aura, the
   handover, live Jira (if available) and the overview;
+- **`/aura:agentic KEY [goal]`**: start a work item as agentic work. The same set-up as `/aura:workitem` (node, docs
+  folder and overview from the Jira ticket), but the node is an `agentic-workstream`, the ticket's open child issues
+  come in as proposals, and it carries on as `/aura:orchestrate`;
 - **`/aura:update [KEY]`**: a quick, cheap checkpoint that writes the current stage, next step, blockers and a short
   progress note to the Aura node(s); meant to be run regularly during a session;
 - **`/aura:handover [KEY]`**: write a `handover.md` so a fresh session can pick the work up;

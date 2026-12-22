@@ -75,6 +75,9 @@ folder name), else the folder matching `<KEY>-*` under `docsFolder`. Under WSL, 
 
 ## New work (creates the workstream, folder and overview)
 
+<!-- /aura:agentic (skills/agentic/SKILL.md) follows Instructions step 2 and steps 3 to 6 below by number: keep their
+     numbers, or update that skill when you change them. -->
+
 3. **Get the ticket.** If a Jira/Atlassian tool is available and the key is a Jira key, load the issue with all its
    comments, and its parent epic if it has one (the real deliverables are often there, and scope changes often live in
    comments). If there is no Jira tool, or the key is not a Jira key (`HUB-<slug>`), ask the user for a title and a line

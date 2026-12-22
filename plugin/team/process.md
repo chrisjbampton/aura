@@ -196,6 +196,10 @@ scope is a line in the feature's **follow-ups** story, handed out as one story b
 work gets its own node, `Proposed` if an agent found it; when the orchestrator accepts a proposal as a story, it writes
 the acceptance behaviours into it.
 
+**Imported child issues.** `/aura:agentic` brings a ticket's open child issues in as `Proposed` nodes (`imported:
+"jira"`). The orchestrator places them when it lays out the goal: as stories when the work is already broken down,
+or as input to the architect, who turns them into stories.
+
 **Proposals.** Before a run closes, the orchestrator sorts every `Proposed` item: accept, merge into a duplicate, or
 reject with a reason. Product changes go to the designer, system changes to the architect, and anything that needs
 the person goes in one `user` question with a recommendation for each.
