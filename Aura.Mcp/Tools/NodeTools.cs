@@ -35,17 +35,20 @@ public static class NodeTools
         [Description("Include nodes in closed statuses.")] bool? includeClosed = null,
         [Description("Include snoozed nodes.")] bool? includeSnoozed = null,
         [Description("Only snoozed nodes.")] bool? snoozedOnly = null,
-        [Description("Only nodes updated after this UTC timestamp (ISO 8601).")] string? updatedSince = null,
+        [Description("Only nodes updated, or with an event, after this UTC timestamp (ISO 8601).")] string? updatedSince = null,
         [Description("Include body and properties.")] bool? full = null,
         [Description("Sort order: default is priority then created. 'updated' = most recently updated first.")] string? sort = null,
         [Description("Max results (default 200, max 1000).")] int? limit = null,
         [Description("Include each node's ancestors, nearest first, up to its agentic workstream, else its workstream or project.")] bool? ancestors = null,
-        [Description("Include the latest event each node authored (author = its key) on itself or the work it is under - e.g. an agent's last comment.")] bool? authoredEvent = null)
+        [Description("Include the latest event each node authored (author = its key) on itself or the work it is under - e.g. an agent's last comment.")] bool? authoredEvent = null,
+        [Description("Also list closed nodes whose status changed (or, with none recorded, which were updated) after this UTC timestamp.")] string? closedSince = null,
+        [Description("Also list the ancestors of what matched, marked ancestorOnly, so the tree stays whole.")] bool? keepAncestors = null)
         => Get(http, "/api/nodes" + Query(("type", type), ("status", status), ("excludeStatus", excludeStatus), ("tag", tag), ("q", q),
             ("sourceType", sourceType), ("sourceId", sourceId), ("syncedBefore", syncedBefore), ("parent", parent), ("roots", Flag(roots)),
             ("rel", rel), ("of", of), ("dir", dir), ("includeClosed", Flag(includeClosed)), ("includeSnoozed", Flag(includeSnoozed)),
             ("snoozedOnly", Flag(snoozedOnly)), ("updatedSince", updatedSince), ("full", Flag(full)), ("sort", sort), ("limit", limit?.ToString()),
-            ("ancestors", Flag(ancestors)), ("authoredEvent", Flag(authoredEvent))));
+            ("ancestors", Flag(ancestors)), ("authoredEvent", Flag(authoredEvent)),
+            ("closedSince", closedSince), ("keepAncestors", Flag(keepAncestors))));
 
     [McpServerTool(Name = "get_node"), Description("Get one node in full: fields, properties, relations in both directions (with the other node's key/type/title/status), and recent events (newest first). The returned 'version' can be passed to update_node as expectedVersion.")]
     public static Task<JsonElement> GetNode(

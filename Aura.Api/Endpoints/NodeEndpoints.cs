@@ -33,13 +33,25 @@ public static class NodeEndpoints
     static List<string> Split(string? csv) =>
         (csv ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
 
+    static DateTime? ParseUtc(string value) =>
+        DateTime.TryParse(value, null, System.Globalization.DateTimeStyles.RoundtripKind, out var time) ? time.ToUniversalTime() : null;
+
+    /// <summary>The nodes above those listed that are not listed themselves.</summary>
+    static async Task<List<Node>> MissingAncestorsAsync(AuraDbContext db, IReadOnlyList<Node> nodes)
+    {
+        var listed = nodes.Select(n => n.Id).ToHashSet();
+        var chains = await NodeGraphQueries.ParentChainsAsync(db, listed);
+        var missing = chains.Values.SelectMany(c => c).Where(id => !listed.Contains(id)).Distinct().ToList();
+        return await db.Nodes.AsNoTracking().Where(n => missing.Contains(n.Id)).ToListAsync();
+    }
+
     static async Task<IResult> ListNodes(AuraDbContext db,
         string? type = null, string? status = null, string? excludeStatus = null, string? tag = null, string? q = null,
         string? sourceType = null, string? sourceId = null, string? syncedBefore = null,
         string? parent = null, bool roots = false, string? rel = null, string? of = null, string dir = "out",
         bool includeClosed = false, bool includeSnoozed = false, bool snoozedOnly = false,
         string? updatedSince = null, bool full = false, string? sort = null, int limit = 200,
-        bool ancestors = false, bool authoredEvent = false)
+        bool ancestors = false, bool authoredEvent = false, string? closedSince = null, bool keepAncestors = false)
     {
         var now = DateTime.UtcNow;
         IQueryable<Node> query = db.Nodes.AsNoTracking();
@@ -56,7 +68,15 @@ public static class NodeEndpoints
         if (!includeClosed && statuses.Count == 0)
         {
             var closed = (await ClosedStatusesAsync(db)).ToList();
-            if (closed.Count > 0) query = query.Where(n => n.Status == null || !closed.Contains(n.Status));
+            DateTime? keepFrom = null;
+            if (closedSince != null)
+            {
+                if (ParseUtc(closedSince) is not { } from) return Results.BadRequest(new { error = $"Invalid closedSince '{closedSince}'" });
+                keepFrom = from;
+            }
+            // Recently closed: by when the status last changed, else (nothing recorded) by when the node was last written.
+            if (closed.Count > 0) query = query.Where(n => n.Status == null || !closed.Contains(n.Status)
+                || (keepFrom != null && (db.Events.Where(ev => ev.NodeId == n.Id && ev.Kind == "status").Max(ev => (DateTime?)ev.At) ?? n.UpdatedAt) >= keepFrom));
         }
 
         if (snoozedOnly) query = query.Where(n => n.SnoozedUntil > now);
@@ -91,9 +111,9 @@ public static class NodeEndpoints
 
         if (updatedSince != null)
         {
-            if (!DateTime.TryParse(updatedSince, null, System.Globalization.DateTimeStyles.RoundtripKind, out var since))
+            if (ParseUtc(updatedSince) is not { } since)
                 return Results.BadRequest(new { error = $"Invalid updatedSince '{updatedSince}'" });
-            query = query.Where(n => n.UpdatedAt > since);
+            query = query.Where(n => n.UpdatedAt > since || db.Events.Any(ev => ev.NodeId == n.Id && ev.At > since));
         }
 
         Dictionary<int, int>? rankByNode = null;
@@ -134,8 +154,14 @@ public static class NodeEndpoints
         if (rankByNode != null)
             nodes = nodes.OrderBy(n => rankByNode[n.Id]).ThenBy(n => n.CreatedAt).ToList();
 
+        // Added after the limit, so that the tree above a match is always complete.
+        var above = keepAncestors ? await MissingAncestorsAsync(db, nodes) : [];
+        nodes.AddRange(above);
+
         var parentKeys = await ParentKeysAsync(db, nodes.Select(n => n.Id).ToList());
         var context = await NodeListContext.LoadAsync(db, nodes, ancestors, authoredEvent);
+        foreach (var n in above)
+            context[n.Id] = (context.GetValueOrDefault(n.Id) ?? new NodeContext(null, null)) with { AncestorOnly = true };
         return Results.Ok(new
         {
             count = nodes.Count,

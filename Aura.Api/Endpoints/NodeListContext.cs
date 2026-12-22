@@ -5,7 +5,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Aura.Api.Endpoints;
 
 /// <summary>Optional per-node context a list can ask for; null members are omitted from the response.</summary>
-public sealed record NodeContext(List<AncestorRef>? Ancestors, EventSummary? AuthoredEvent);
+public sealed record NodeContext(List<AncestorRef>? Ancestors, EventSummary? AuthoredEvent)
+{
+    /// <summary>Listed only because something below it matched.</summary>
+    public bool? AncestorOnly { get; init; }
+}
 
 /// <summary>
 /// Builds <see cref="NodeContext"/> for a page of nodes. The authored event is the latest one written by a node

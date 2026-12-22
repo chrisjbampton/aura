@@ -132,6 +132,20 @@ check "template cannot quote a value" 'no quotes' "$(send PUT /api/settings '{"r
 check "template needs the session" 'must contain'             "$(send PUT /api/settings '{"resumeCommand":"claude"}')"
 for k in G1 Q1 O1 O2 O3 O4 "O5%27%3Bx"; do send DELETE "/api/nodes/$run-$k" >/dev/null; done
 
+# Recency: closed nodes can be listed for a while, and ancestors kept around a match.
+make "$(printf '{"type":"story","title":"old","key":"%s-T1"}' "$run")"
+sleep 2; since=$(date -u +%Y-%m-%dT%H:%M:%SZ); sleep 1
+make "$(printf '{"type":"task","title":"new","key":"%s-T2","parentKey":"%s-T1"}' "$run" "$run")"
+make "$(printf '{"type":"task","title":"shut","key":"%s-T3","status":"Done"}' "$run")"
+recent=$(get "/api/nodes?q=$run-T&updatedSince=$since")
+[[ "$recent" == *"$run-T2"* && "$recent" != *'"title":"old"'* ]] && echo "ok   updatedSince narrows" || { echo "FAIL updatedSince narrows"; fail=1; }
+check "ancestors are kept and marked" '"ancestorOnly":true'  "$(get "/api/nodes?q=$run-T2&updatedSince=$since&keepAncestors=true")"
+check "recently closed is listed"     "$run-T3"              "$(get "/api/nodes?q=$run-T&closedSince=$since")"
+[[ "$(get "/api/nodes?q=$run-T&closedSince=2999-01-01T00:00:00Z")" != *"$run-T3"* ]] && echo "ok   older closed stays hidden" || { echo "FAIL older closed stays hidden"; fail=1; }
+send POST /api/nodes/$run-T1/events '{"text":"ping"}' >/dev/null
+check "a newer event counts as an update" '"title":"old"'    "$(get "/api/nodes?q=$run-T&updatedSince=$since")"
+for k in T2 T1 T3; do send DELETE "/api/nodes/$run-$k" >/dev/null; done
+
 # Document preview: only files under an allowed root are served.
 tmp=$(mktemp -d); mkdir "$tmp/allowed" "$tmp/outside"
 printf '# Preview me\n' > "$tmp/allowed/note.md"; printf 'secret\n' > "$tmp/outside/secret.md"

@@ -128,6 +128,7 @@ public static class NodeHelpers
         parent = parentKey,
         ancestors = context?.Ancestors,
         authoredEvent = context?.AuthoredEvent,
+        ancestorOnly = context?.AncestorOnly,
         n.CreatedAt, n.UpdatedAt, version = Version(n)
     };
 
@@ -140,6 +141,7 @@ public static class NodeHelpers
         properties = ParseProperties(n.Properties),
         ancestors = context?.Ancestors,
         authoredEvent = context?.AuthoredEvent,
+        ancestorOnly = context?.AncestorOnly,
         n.CreatedAt, n.UpdatedAt, version = Version(n)
     };
 

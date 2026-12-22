@@ -7,6 +7,7 @@ import { StatusBadge, TypeBadge, statusRowColor, typeRowColor } from '@/componen
 import { EditEdgeDialog, type EdgeRef } from '@/components/EditEdgeDialog'
 import { useNodeContextMenu } from '@/components/NodeContextMenu'
 import { NodeAnchor } from '@/components/NodeAnchor'
+import { since, useStoredFlag } from '@/lib/recency'
 import { cn } from '@/lib/utils'
 
 type Linked = { node: NodeSummary; types: string[] }
@@ -16,6 +17,8 @@ type Zone = 'before' | 'into'
 
 const COLLAPSED_KEY = 'aura.hierarchy.collapsed'
 const HIGHLIGHT_KEY = 'aura.hierarchy.highlight'
+const CLOSED_DAY_KEY = 'aura.hierarchy.closed1d'
+const RECENT_KEY = 'aura.hierarchy.recent1d'
 const RECENT_CLOSED_MS = 30 * 24 * 60 * 60 * 1000
 
 type Highlight = 'default' | 'status' | 'type'
@@ -58,26 +61,40 @@ export function Hierarchy() {
   const ctx = useNodeContextMenu()
   const [showClosed, setShowClosed] = useState(false)
   const [showRecentClosed, setShowRecentClosed] = useState(false)
+  const [closedDay, setClosedDay] = useStoredFlag(CLOSED_DAY_KEY)
+  const [recentOnly, setRecentOnly] = useStoredFlag(RECENT_KEY)
   const [highlight, setHighlight] = useState<Highlight>(loadHighlight)
-  const [collapsed, setCollapsed] = useState<Set<string>>(loadCollapsed)
+  const [savedCollapsed, setSavedCollapsed] = useState<Set<string>>(loadCollapsed)
+  // The narrowed tree starts fully open, so that nothing recent is hidden in a branch folded away earlier.
+  const [recentCollapsed, setRecentCollapsed] = useState<Set<string>>(new Set())
+  const collapsed = recentOnly ? recentCollapsed : savedCollapsed
   const [editEdge, setEditEdge] = useState<EdgeRef | null>(null)
   const [dragKey, setDragKey] = useState<string | null>(null)
   const [over, setOver] = useState<{ key: string; zone: Zone } | null>(null)
 
+  // Recent items are shown whether closed or not when both 1d options are on.
+  const allClosed = showClosed || showRecentClosed || (closedDay && recentOnly)
   const { data: list, isLoading, error } = useQuery({
-    queryKey: ['hierarchy', showClosed || showRecentClosed],
-    queryFn: () => listNodes({ includeClosed: showClosed || showRecentClosed, includeSnoozed: true, limit: 1000 }),
+    queryKey: ['hierarchy', allClosed, closedDay, recentOnly],
+    queryFn: () => listNodes({
+      includeClosed: allClosed, includeSnoozed: true, limit: 1000,
+      closedSince: closedDay && !allClosed ? since() : undefined,
+      updatedSince: recentOnly ? since() : undefined,
+      keepAncestors: recentOnly || undefined,
+    }),
     refetchInterval: 60_000,
   })
-  const { data: vocab } = useQuery({ queryKey: ['vocab'], queryFn: listVocab, staleTime: 5 * 60_000, enabled: showRecentClosed && !showClosed })
+  const { data: vocab } = useQuery({ queryKey: ['vocab'], queryFn: listVocab, staleTime: 5 * 60_000 })
+  const closedStatuses = useMemo(
+    () => new Set((vocab?.statuses ?? []).filter((s) => s.closed).map((s) => s.value.toLowerCase())), [vocab])
+  const isClosed = (status?: string) => closedStatuses.has((status ?? '').toLowerCase())
   const { data: edges } = useQuery({ queryKey: ['edges'], queryFn: listEdges, refetchInterval: 60_000 })
 
   const { roots, byKey } = useMemo(() => {
     // "Show closed (30d)" keeps open nodes plus closed ones touched in the last 30 days; "Show closed" keeps everything.
-    const closedStatuses = new Set((vocab?.statuses ?? []).filter((s) => s.closed).map((s) => s.value.toLowerCase()))
     const cutoff = Date.now() - RECENT_CLOSED_MS
     const visible = (list?.nodes ?? []).filter((n) =>
-      showClosed || !showRecentClosed || !closedStatuses.has((n.status ?? '').toLowerCase()) || new Date(n.updatedAt).getTime() >= cutoff)
+      showClosed || !showRecentClosed || n.ancestorOnly || !closedStatuses.has((n.status ?? '').toLowerCase()) || new Date(n.updatedAt).getTime() >= cutoff)
     const rank = new Map((edges ?? []).filter((e) => e.type === 'parent').map((e) => [e.from, e.rank]))
     const nodes = new Map(visible.map((n) => [n.key, { node: n, children: [] as Tree[], linked: [] as Linked[] }]))
     const roots: Tree[] = []
@@ -112,7 +129,7 @@ export function Hierarchy() {
     top.forEach(visit)
     for (const t of roots) if (!seen.has(t.node.key)) { top.push(t); visit(t) }
     return { roots: top, byKey: nodes }
-  }, [list, edges, vocab, showClosed, showRecentClosed])
+  }, [list, edges, closedStatuses, showClosed, showRecentClosed])
 
   const move = useMutation({
     mutationFn: (v: { key: string; parentKey: string | null; beforeKey: string | null }) => moveNode(v.key, v.parentKey, v.beforeKey),
@@ -127,7 +144,8 @@ export function Hierarchy() {
   const toggle = (key: string) => {
     const next = new Set(collapsed)
     if (!next.delete(key)) next.add(key)
-    setCollapsed(next)
+    if (recentOnly) { setRecentCollapsed(next); return }
+    setSavedCollapsed(next)
     try { localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...next])) } catch { /* storage unavailable */ }
   }
 
@@ -139,6 +157,12 @@ export function Hierarchy() {
     else move.mutate({ key: dragged.node.key, parentKey: target.node.parent ?? null, beforeKey: target.node.key })
   }
 
+  /** How a row stands out under the 1d options. */
+  const recencyStyle = (n: NodeSummary) => cn(
+    closedDay && !showClosed && !showRecentClosed && isClosed(n.status) && 'opacity-50',
+    recentOnly && (n.ancestorOnly ? 'text-muted-foreground italic' : 'shadow-[inset_3px_0_0_0_#0ea5e9]'),
+  )
+
   // Rows render depth-first in visual order, so a running counter gives each visible row its stripe.
   let rowIndex = 0
 
@@ -148,7 +172,7 @@ export function Hierarchy() {
       <div
         key={`link:${l.node.key}`}
         onContextMenu={ctx.onContextMenu(l.node)}
-        className={cn('flex items-center gap-2 py-1.5 pr-2 text-sm border-b border-border', striped && 'bg-muted/50')}
+        className={cn('flex items-center gap-2 py-1.5 pr-2 text-sm border-b border-border', striped && 'bg-muted/50', recencyStyle(l.node))}
         style={{ paddingLeft: 8 + depth * 20 }}
       >
         <span className="w-4" />
@@ -190,6 +214,7 @@ export function Hierarchy() {
             !statusTint && depth === 0 && 'bg-muted-foreground/25',
             statusTint,
             zone === 'into' && 'bg-accent', zone === 'before' && 'border-t-2 border-t-primary',
+            recencyStyle(t.node),
             dragKey === t.node.key && 'opacity-40',
           )}
           style={{ paddingLeft: 8 + depth * 20 }}
@@ -220,6 +245,8 @@ export function Hierarchy() {
         <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">View options</span>
         <label className="flex items-center gap-1"><input type="checkbox" checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} />Show closed</label>
         <label className="flex items-center gap-1"><input type="checkbox" checked={showRecentClosed} disabled={showClosed} onChange={(e) => setShowRecentClosed(e.target.checked)} />Show closed (30d)</label>
+        <label className="flex items-center gap-1"><input type="checkbox" checked={closedDay} disabled={showClosed || showRecentClosed} onChange={(e) => setClosedDay(e.target.checked)} />Show closed (1d)</label>
+        <label className="flex items-center gap-1"><input type="checkbox" checked={recentOnly} onChange={(e) => setRecentOnly(e.target.checked)} />Recently updated (1d)</label>
         <div className="flex items-center gap-2">
           <span className="text-muted-foreground">Highlight</span>
           <div className="inline-flex overflow-hidden rounded-md border border-input">
@@ -249,7 +276,7 @@ export function Hierarchy() {
         onDragOver={(e) => { if (dragKey) e.preventDefault() }}
       >
         {roots.map((t) => renderRow(t, 0))}
-        {list && roots.length === 0 && <p className="p-4 text-sm text-muted-foreground">No nodes.</p>}
+        {list && roots.length === 0 && <p className="p-4 text-sm text-muted-foreground">{recentOnly ? 'Nothing was updated in the last 24 hours.' : 'No nodes.'}</p>}
       </div>
       {dragKey && (
         <div

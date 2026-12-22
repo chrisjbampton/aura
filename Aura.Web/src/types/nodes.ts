@@ -14,6 +14,8 @@ export interface NodeSummary {
   snoozedUntil?: string
   snoozed: boolean
   parent?: string
+  /** Listed only because something below it matched (keepAncestors). */
+  ancestorOnly?: boolean
   createdAt: string
   updatedAt: string
   version: string
@@ -168,6 +170,9 @@ export interface Vocab {
 }
 
 export interface ListParams {
+  updatedSince?: string
+  closedSince?: string
+  keepAncestors?: boolean
   type?: string
   status?: string
   excludeStatus?: string
