@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AnswerControls } from '@/components/answer/AnswerControls'
-import { ArtifactRow } from '@/components/ArtifactList'
+import { ArtifactPanel } from '@/components/ArtifactPanel'
 import { ArtifactPreviewDialog, type Preview } from '@/components/ArtifactPreviewDialog'
 import { NodeLink, StatusBadge } from '@/components/NodeBits'
 import { collectArtifacts } from '@/lib/artifacts'
@@ -24,8 +24,8 @@ export function WaitingBanner({ items }: { items: Attention[] }) {
             </div>
             {question && <p className="max-w-2xl whitespace-pre-wrap text-sm font-medium text-foreground">{question}</p>}
             {artifacts.length > 0 && (
-              <div className="max-w-2xl">
-                {artifacts.map((a) => <ArtifactRow key={a.key} artifact={a} onPreview={setPreview} />)}
+              <div className="max-w-2xl space-y-1">
+                {artifacts.map((a) => <ArtifactPanel key={a.key} artifact={a} onPreview={setPreview} className="w-full" />)}
               </div>
             )}
             <div className="max-w-2xl"><AnswerControls node={node} kind={kind} /></div>

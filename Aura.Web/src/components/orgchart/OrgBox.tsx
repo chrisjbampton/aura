@@ -67,8 +67,10 @@ function WorkBox({ entry, dimmed }: { entry: OrgNode; dimmed?: boolean }) {
 }
 
 /** One box of the chart, with the control that folds its branch away. */
-export function OrgBox({ entry, done, dimmed, collapsed, onToggle, now, asked }: {
+export function OrgBox({ entry, count, done, dimmed, collapsed, onToggle, now, asked }: {
   entry: OrgNode
+  /** How many panels hang under this box: its artifacts and its children. */
+  count: number
   /** Set when this item is waiting on the person. */
   asked?: AnswerKind
   done: boolean
@@ -78,7 +80,6 @@ export function OrgBox({ entry, done, dimmed, collapsed, onToggle, now, asked }:
   onToggle: () => void
   now: number
 }) {
-  const count = entry.children.length
   return (
     <div className="flex items-start gap-1">
       {entry.isAgent ? <AgentBox entry={entry} done={done} now={now} /> : (

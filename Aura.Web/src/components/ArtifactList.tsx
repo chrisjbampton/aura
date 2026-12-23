@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
-import { AppWindow, ExternalLink, FileText, ImageOff, LayoutGrid } from 'lucide-react'
+import { ImageOff } from 'lucide-react'
 import { previewUrl } from '@/api/preview'
+import { ArtifactIcon } from '@/components/ArtifactIcon'
 import { ArtifactPreviewDialog, type Preview } from '@/components/ArtifactPreviewDialog'
 import { classifyTarget, groupByKind, type Artifact } from '@/lib/artifacts'
 import { NodeAnchor } from '@/components/NodeAnchor'
@@ -20,12 +21,6 @@ function shortTarget(target: string): string {
   return parts.length > 3 ? `…/${parts.slice(-2).join('/')}` : target
 }
 
-/** A report to look through, or a sheet of pictures to compare. */
-function HtmlIcon({ kind }: { kind: string }) {
-  const Icon = kind === 'contact-sheet' ? LayoutGrid : AppWindow
-  return <Icon size={16} className="mt-0.5 text-muted-foreground" />
-}
-
 /** One artifact, opening the way its target allows; `children` adds a line under it. */
 export function ArtifactRow({ artifact, showSources = false, onPreview, children }: {
   artifact: Omit<Artifact, 'sources'> & { sources?: string[] }
@@ -42,11 +37,7 @@ export function ArtifactRow({ artifact, showSources = false, onPreview, children
     <div className="flex items-start gap-3 py-2 border-b border-border last:border-0 text-sm">
       {target.how === 'image'
         ? <button type="button" onClick={open} aria-label={`Open ${artifact.title}`}><Thumbnail path={target.path} title={artifact.title} /></button>
-        : target.how === 'web'
-          ? <ExternalLink size={16} className="mt-0.5 text-muted-foreground" />
-          : target.how === 'html'
-            ? <HtmlIcon kind={artifact.kind} />
-          : <FileText size={16} className="mt-0.5 text-muted-foreground" />}
+        : <ArtifactIcon how={target.how} kind={artifact.kind} className="mt-0.5 text-muted-foreground" />}
       <div className="flex-1 min-w-0">
         {target.how === 'web'
           ? <a href={target.url} target="_blank" rel="noreferrer" className="font-medium hover:underline">{artifact.title}</a>

@@ -83,6 +83,10 @@
   height: 2rem;
 }
 
+/* A one-line artifact panel: the elbow meets its middle, 0.5rem of spacing plus half its height. */
+.org-stack > li.org-leaf::after { top: 1.375rem; }
+.org-stack > li.org-leaf:last-child::before { height: 1.375rem; }
+
 /* The root's own stack hangs from its middle. */
 .org-chart .org-root-stack {
   display: inline-block;

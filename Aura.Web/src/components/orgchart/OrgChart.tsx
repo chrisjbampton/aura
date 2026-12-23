@@ -1,10 +1,13 @@
 import { useRef, useState } from 'react'
+import { ArtifactPreviewDialog, type Preview } from '@/components/ArtifactPreviewDialog'
 import { NodeAnchor } from '@/components/NodeAnchor'
+import { ArtifactPanel } from '@/components/ArtifactPanel'
 import { StatusBadge } from '@/components/NodeBits'
 import { ContextMarker } from '@/components/orgchart/ContextMarker'
 import { OrgBox } from '@/components/orgchart/OrgBox'
 import { Button } from '@/components/ui/button'
 import { prop } from '@/lib/agents'
+import { collectArtifacts } from '@/lib/artifacts'
 import { orgChildren, spreadTopLevel, type OrgNode } from '@/lib/orgchart'
 import { useNow } from '@/lib/time'
 import { waitingOnYou, type WorkModel } from '@/lib/workstream'
@@ -28,6 +31,8 @@ export function OrgChart({ model, stopped }: { model: WorkModel; stopped?: boole
   const branches = orgChildren(root)
   const spread = spreadTopLevel(branches)
   const asked = new Map(waitingOnYou(model).map((a) => [a.node.key, a.kind]))
+  const [preview, setPreview] = useState<Preview>()
+  const rootArtifacts = collectArtifacts([root])
 
   const fit = () => {
     if (!viewport.current || !canvas.current) return
@@ -41,11 +46,20 @@ export function OrgChart({ model, stopped }: { model: WorkModel; stopped?: boole
     const holder = model.holders?.has(node.key) ?? false
     // A holder is only there for what is under it, so it starts open.
     const collapsed = toggled[node.key] ?? (done && !holder)
+    const artifacts = collectArtifacts([node])
+    const count = artifacts.length + children.length
     return (
       <li key={node.key}>
-        <OrgBox entry={entry} done={done} dimmed={holder} collapsed={collapsed} now={now} asked={asked.get(node.key)}
-          onToggle={() => setToggled((t) => ({ ...t, [node.key]: !collapsed }))} />
-        {!collapsed && children.length > 0 && <ul className="org-stack">{children.map(branch)}</ul>}
+        <OrgBox entry={entry} count={count} done={done} dimmed={holder} collapsed={collapsed} now={now}
+          asked={asked.get(node.key)} onToggle={() => setToggled((t) => ({ ...t, [node.key]: !collapsed }))} />
+        {!collapsed && count > 0 && (
+          <ul className="org-stack">
+            {artifacts.map((a) => (
+              <li key={a.key} className="org-leaf"><ArtifactPanel artifact={a} onPreview={setPreview} /></li>
+            ))}
+            {children.map(branch)}
+          </ul>
+        )}
       </li>
     )
   }
@@ -71,12 +85,17 @@ export function OrgChart({ model, stopped }: { model: WorkModel; stopped?: boole
               <span className="truncate">{root.title}</span><StatusBadge status={root.status} />
             </div>
           </NodeAnchor>
-          {branches.length === 0 && <p className="pt-3 text-sm text-muted-foreground">No work planned yet.</p>}
+          {/* The orchestrator's own are centred under it, so the line to the work still runs down the middle. */}
+          {rootArtifacts.map((a) => (
+            <ArtifactPanel key={a.key} artifact={a} onPreview={setPreview} className="mx-auto mt-1 w-64" />
+          ))}
+          {branches.length === 0 &&<p className="pt-3 text-sm text-muted-foreground">No work planned yet.</p>}
           {branches.length > 0 && (spread
             ? <ul className="org-spread text-left">{branches.map(branch)}</ul>
             : <div><ul className="org-stack org-root-stack">{branches.map(branch)}</ul></div>)}
         </div>
       </div>
+      <ArtifactPreviewDialog preview={preview} onClose={() => setPreview(undefined)} />
     </div>
   )
 }
