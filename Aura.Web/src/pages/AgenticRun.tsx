@@ -22,6 +22,7 @@ import { waitingOnYou } from '@/lib/workstream'
 function Run({ nodeKey }: { nodeKey: string }) {
   const { model, truncated, error } = useWorkModel(nodeKey)
   const [view, setView] = useState('chart')
+  const [chartTools, setChartTools] = useState<HTMLDivElement | null>(null)
   const now = useNow()
   const [hideDone, setHideDone] = useHideDone()
 
@@ -48,10 +49,14 @@ function Run({ nodeKey }: { nodeKey: string }) {
                 <TabsTrigger value="chart">Org chart</TabsTrigger>
                 <TabsTrigger value="list">List</TabsTrigger>
               </TabsList>
-              <HideDoneToggle checked={hideDone} onChange={setHideDone} hidden={model.items.length - shown.items.length} />
+              <div className="flex flex-wrap items-center gap-3">
+                <HideDoneToggle checked={hideDone} onChange={setHideDone} hidden={model.items.length - shown.items.length} />
+                {/* The chart puts its own buttons here while it is the one showing. */}
+                {view === 'chart' && <div ref={setChartTools} />}
+              </div>
             </div>
             {/* Kept mounted so that switching tabs does not lose which branches are open. */}
-            <TabsContent value="chart" forceMount className="data-[state=inactive]:hidden"><OrgChart model={shown} stopped={beat.stopped} /></TabsContent>
+            <TabsContent value="chart" forceMount className="data-[state=inactive]:hidden"><OrgChart model={shown} stopped={beat.stopped} toolbarHost={chartTools} /></TabsContent>
             <TabsContent value="list"><TaskList model={shown} /></TabsContent>
           </Tabs>
         </CardContent>

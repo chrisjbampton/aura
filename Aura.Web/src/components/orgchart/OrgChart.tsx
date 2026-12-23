@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ArtifactPreviewDialog, type Preview } from '@/components/ArtifactPreviewDialog'
 import { NodeAnchor } from '@/components/NodeAnchor'
 import { ArtifactPanel } from '@/components/ArtifactPanel'
@@ -8,7 +9,7 @@ import { OrgBox } from '@/components/orgchart/OrgBox'
 import { Button } from '@/components/ui/button'
 import { prop } from '@/lib/agents'
 import { collectArtifacts } from '@/lib/artifacts'
-import { orgChildren, spreadTopLevel, type OrgNode } from '@/lib/orgchart'
+import { foldAll, orgChildren, spreadTopLevel,type OrgNode } from '@/lib/orgchart'
 import { useNow } from '@/lib/time'
 import { waitingOnYou, type WorkModel } from '@/lib/workstream'
 import { cn } from '@/lib/utils'
@@ -19,7 +20,12 @@ const MAX_ZOOM = 1.5
 const clamp = (zoom: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom))
 
 /** A top-down tree of who is doing what: orchestrator, work, then agents. */
-export function OrgChart({ model, stopped }: { model: WorkModel; stopped?: boolean }) {
+export function OrgChart({ model, stopped, toolbarHost }: {
+  model: WorkModel
+  stopped?: boolean
+  /** Where on the page to put the chart's buttons; above the chart when there is nowhere. */
+  toolbarHost?: HTMLElement | null
+}) {
   const now = useNow()
   // Only what the user has toggled; everything else follows the default, so it stays right as statuses change.
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
@@ -64,14 +70,20 @@ export function OrgChart({ model, stopped }: { model: WorkModel; stopped?: boole
     )
   }
 
+  const toolbar = (
+    <div className="flex flex-wrap items-center justify-end gap-1">
+      <Button variant="outline" size="sm" onClick={() => setToggled(foldAll(branches, false))}>Expand all</Button>
+      <Button variant="outline" size="sm" className="mr-3" onClick={() => setToggled(foldAll(branches, true))}>Collapse all</Button>
+      <Button variant="outline" size="sm" aria-label="Zoom out" onClick={() => setZoom(clamp(zoom - 0.1))}>−</Button>
+      <Button variant="ghost" size="sm" title="Back to full size" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</Button>
+      <Button variant="outline" size="sm" aria-label="Zoom in" onClick={() => setZoom(clamp(zoom + 0.1))}>+</Button>
+      <Button variant="outline" size="sm" onClick={fit}>Fit width</Button>
+    </div>
+  )
+
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-end gap-1">
-        <Button variant="outline" size="sm" aria-label="Zoom out" onClick={() => setZoom(clamp(zoom - 0.1))}>−</Button>
-        <Button variant="ghost" size="sm" title="Back to full size" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</Button>
-        <Button variant="outline" size="sm" aria-label="Zoom in" onClick={() => setZoom(clamp(zoom + 0.1))}>+</Button>
-        <Button variant="outline" size="sm" onClick={fit}>Fit width</Button>
-      </div>
+      {toolbarHost ? createPortal(toolbar, toolbarHost) : toolbar}
       <div ref={viewport} className="overflow-auto pb-3">
         {/* w-max with auto margins: centred when it fits, scrolls from the left edge when it does not. */}
         <div ref={canvas} className="org-chart mx-auto w-max text-center" style={{ zoom }}>
@@ -89,7 +101,7 @@ export function OrgChart({ model, stopped }: { model: WorkModel; stopped?: boole
           {rootArtifacts.map((a) => (
             <ArtifactPanel key={a.key} artifact={a} onPreview={setPreview} className="mx-auto mt-1 w-64" />
           ))}
-          {branches.length === 0 &&<p className="pt-3 text-sm text-muted-foreground">No work planned yet.</p>}
+          {branches.length === 0 && <p className="pt-3 text-sm text-muted-foreground">No work planned yet.</p>}
           {branches.length > 0 && (spread
             ? <ul className="org-spread text-left">{branches.map(branch)}</ul>
             : <div><ul className="org-stack org-root-stack">{branches.map(branch)}</ul></div>)}

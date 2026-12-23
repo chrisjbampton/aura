@@ -17,5 +17,11 @@ export function orgChildren(node: TreeNode): OrgNode[] {
     .sort((a, b) => Number(a.isAgent) - Number(b.isAgent))
 }
 
+/** Every box in these branches, set folded or open. */
+export function foldAll(branches: OrgNode[], collapsed: boolean): Record<string, boolean> {
+  return Object.fromEntries(branches.flatMap((b) =>
+    [[b.node.key, collapsed], ...Object.entries(foldAll(b.children, collapsed))]))
+}
+
 /** Side by side when there is structure to compare under them; a plain run of leaves is stacked to stay narrow. */
 export const spreadTopLevel = (branches: OrgNode[]) => branches.some((b) => b.children.some((c) => !c.isAgent))
