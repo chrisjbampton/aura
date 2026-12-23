@@ -53,6 +53,7 @@ export function StatusBadge({ status, muted }: {
 
 // Distinct hues per type; kept away from the status palette (blue/green/red/orange) where possible.
 const TYPE_COLORS: Record<string, string> = {
+  project: 'bg-teal-200 dark:bg-teal-800/60 text-teal-900 dark:text-teal-200 border-teal-300 dark:border-teal-700',
   workstream: 'bg-violet-100 dark:bg-violet-900/50 text-violet-800 dark:text-violet-300 border-violet-200 dark:border-violet-800',
   agenticworkstream: 'bg-violet-100 dark:bg-violet-900/50 text-violet-800 dark:text-violet-300 border-violet-200 dark:border-violet-800',
   epic: 'bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-300 border-purple-200 dark:border-purple-800',
@@ -67,7 +68,7 @@ const TYPE_COLORS: Record<string, string> = {
   slack: 'bg-lime-100 dark:bg-lime-900/50 text-lime-800 dark:text-lime-300 border-lime-200 dark:border-lime-800',
   email: 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800',
   meeting: 'bg-teal-100 dark:bg-teal-900/50 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800',
-  doc: 'bg-stone-100 dark:bg-stone-900/50 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-800',
+  doc: 'bg-pink-300 dark:bg-pink-700 text-pink-950 dark:text-pink-50 border-pink-400 dark:border-pink-600',
   datadog: 'bg-yellow-100 dark:bg-yellow-900/50 text-yellow-800 dark:text-yellow-300 border-yellow-200 dark:border-yellow-800',
   link: 'bg-slate-100 dark:bg-slate-900/50 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800',
 }

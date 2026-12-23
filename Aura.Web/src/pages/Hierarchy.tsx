@@ -215,21 +215,25 @@ export function Hierarchy() {
             'flex items-center gap-2 py-1.5 pr-2 text-sm border-b border-border cursor-grab',
             !statusTint && striped && 'bg-muted/50',
             !statusTint && depth === 0 && 'bg-muted-foreground/25',
+            // Top-level rows are taller, with their titles in small caps, so the roots stand out as headings.
+            depth === 0 && 'min-h-[3.125rem]',
             statusTint,
             zone === 'into' && 'bg-accent', zone === 'before' && 'border-t-2 border-t-primary',
             recencyStyle(t.node),
             dragKey === t.node.key && 'opacity-40',
           )}
-          // Top-level rows are half as large again, badges and all, so the roots stand out as headings.
-          style={{ paddingLeft: 8 + depth * 20, zoom: depth === 0 ? 1.5 : undefined }}
+          style={{ paddingLeft: 8 + depth * 20 }}
         >
           <button className="w-4 text-muted-foreground" onClick={() => toggle(t.node.key)} disabled={childCount === 0}>
             {childCount > 0 && (open ? <ChevronDown size={14} /> : <ChevronRight size={14} />)}
           </button>
           {rel && parentKey && <RelIcon type={rel} onClick={() => setEditEdge({ from: t.node.key, type: rel, to: parentKey })} />}
           <TypeBadge type={t.node.type} />
-          <NodeAnchor nodeKey={t.node.key} className={cn('flex-1 min-w-0 truncate hover:underline', t.node.snoozed && 'opacity-60')}>
-            <span className="font-mono text-xs text-muted-foreground mr-2">{t.node.key}</span>{t.node.title}
+          <NodeAnchor nodeKey={t.node.key} className={cn('flex flex-1 min-w-0 items-center hover:underline', t.node.snoozed && 'opacity-60')}>
+            {/* Each centred on the row rather than sharing a baseline, as a root's title is larger than its key. */}
+            {/* Small capitals sit low in their line, so a root's key is nudged down to meet them. */}
+            <span className={cn('shrink-0 font-mono text-xs text-muted-foreground mr-2', depth === 0 && 'relative top-0.5')}>{t.node.key}</span>
+            <span className={cn('truncate', depth === 0 && 'text-lg [font-variant-caps:small-caps]')}>{t.node.title}</span>
           </NodeAnchor>
           {childCount > 0 && !open && <span className="text-xs text-muted-foreground">{childCount}</span>}
           <StatusBadge status={t.node.status} />
